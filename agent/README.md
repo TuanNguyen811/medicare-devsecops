@@ -43,7 +43,7 @@ Các biến khác:
 | `LLM_MODEL` | Ghi đè model. Tên mặc định trong bảng trên có thể cũ dần theo thời gian |
 | `LLM_BASE_URL` | Ghi đè endpoint (proxy, gateway) cho `openai` và `gemini` |
 | `LLM_TEMPERATURE` | Số thực, hoặc `none` để không gửi. Mặc định 0 nếu nhà cung cấp hỗ trợ. Claude không nhận tham số này |
-| `LLM_PRICE_IN_PER_M` / `LLM_PRICE_OUT_PER_M` | Đơn giá USD cho 1 triệu token, dùng để tính `cost_usd` (RQ3) |
+| `LLM_PRICE_IN_PER_M` / `LLM_PRICE_OUT_PER_M` | Đơn giá USD cho 1 triệu token, dùng để tính `cost_usd` (RQ3). Mặc định theo giá niêm yết của model: Claude Opus 5.5 là 4/20, Claude Sonnet 5.5 là 2/10 |
 | `CLAUDE_BIN` | Đường dẫn CLI `claude` cho `claude-mcp`, ví dụ bản `claude.exe` đi kèm extension VS Code |
 
 ### `claude-mcp`
