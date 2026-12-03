@@ -1,6 +1,7 @@
 """The PR benchmark's agent tree (local_review --benchmark-view) equals scenario.materialize's."""
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -31,7 +32,9 @@ def tree(path: Path) -> dict[str, str]:
 def test_benchmark_view_of_a_pr_on_this_branch_equals_materialize(tmp_path, sid):
     (scenario,) = sc.select(sid)
     pr, mat = tmp_path / "pr", tmp_path / "mat"
-    git(ROOT, "worktree", "add", "--quiet", "--detach", str(pr), "HEAD")
+    # On a PR, HEAD may already carry this scenario's patch (a [Bench] PR): start from its base.
+    start = os.environ.get("BASE_SHA") or "HEAD"
+    git(ROOT, "worktree", "add", "--quiet", "--detach", str(pr), start)
     try:
         base = git(pr, "rev-parse", "HEAD").strip()
         subprocess.run(["git", "-C", str(pr), "apply", "--index", "--whitespace=nowarn", "-"],
