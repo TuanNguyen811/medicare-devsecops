@@ -89,6 +89,8 @@ def test_step_limit(n, limit):
 
 def test_cost_usd():
     assert cost_usd(1_000_000, 1_000_000, settings()) == 24.0  # anthropic by default
+    sonnet = settings({"LLM_PROVIDER": "anthropic", "LLM_MODEL": "claude-sonnet-5-5"})
+    assert cost_usd(1_000_000, 1_000_000, sonnet) == 12.0
     assert cost_usd(1_000_000, 1_000_000, settings({"LLM_PROVIDER": "openai"})) == 0.0
     assert cost_usd(1_000_000, 1_000_000, settings({"LLM_PROVIDER": "gemini"})) == 0.0
     priced = settings({"LLM_PROVIDER": "anthropic", "LLM_PRICE_IN_PER_M": "3",

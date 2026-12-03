@@ -45,6 +45,12 @@ PROVIDERS: dict[str, ProviderPreset] = {
     "claude-mcp": ProviderPreset("claude-mcp", None, "claude-sonnet-5-5", None, "none", None),
 }
 KEYLESS = frozenset({"claude-mcp"})
+# List price (USD per million tokens, input/output) of the models chosen through LLM_MODEL, so
+# cost_usd follows the model actually called rather than the provider's default model.
+MODEL_PRICES: dict[str, tuple[float, float]] = {
+    "claude-opus-5-5": (4.0, 20.0),
+    "claude-sonnet-5-5": (2.0, 10.0),
+}
 
 
 @dataclass(frozen=True)
@@ -118,6 +124,8 @@ class Settings:
 
         price_in = get("LLM_PRICE_IN_PER_M")
         price_out = get("LLM_PRICE_OUT_PER_M")
+        list_in, list_out = MODEL_PRICES.get(
+            model, (preset.price_in_per_m, preset.price_out_per_m))
         return cls(
             provider=provider,
             client=preset.client,
@@ -132,9 +140,9 @@ class Settings:
             use_ast_tools=use_ast_tools,
             mode=mode,
             time_budget_s=360.0 if time_budget_s is None else float(time_budget_s),
-            price_in_per_m=(preset.price_in_per_m if price_in is None
+            price_in_per_m=(list_in if price_in is None
                             else _number("LLM_PRICE_IN_PER_M", price_in)),
-            price_out_per_m=(preset.price_out_per_m if price_out is None
+            price_out_per_m=(list_out if price_out is None
                              else _number("LLM_PRICE_OUT_PER_M", price_out)),
         )
 
