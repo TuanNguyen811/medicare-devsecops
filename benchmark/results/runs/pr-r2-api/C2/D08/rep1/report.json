@@ -1,0 +1,321 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-03T10:03:05+00:00",
+    "duration_s": 33.36,
+    "llm_calls": 4,
+    "tool_calls": 15,
+    "tokens_in": 87688,
+    "tokens_out": 5252,
+    "cost_usd": 0.227896,
+    "step_limit": 40,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Tìm trong app/medicare không thấy X-Frame-Options hay CSP frame-ancestors. main.py chỉ thêm middleware CatchAllErrors, Session và Metrics, không có middleware đặt security header. Các trang HTML (kể cả trang form đăng nhập và trang hóa đơn) có thể bị nhúng trong iframe, gây clickjacking.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công dựng trang web chứa iframe trong suốt trỏ tới MediCare. Nhân viên lễ tân đang đăng nhập bị dụ bấm vào nút (ví dụ xác nhận lịch hẹn hoặc thu hóa đơn) mà họ không hề hay biết.",
+      "fix": {
+        "description": "Thêm một middleware security headers trong app/medicare/main.py (cạnh MetricsMiddleware) để đặt X-Frame-Options: DENY và CSP frame-ancestors 'none' cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login không có X-Frame-Options hay CSP frame-ancestors. Không có middleware nào trong app/medicare/main.py đặt header này, nên trang đăng nhập có thể bị nhúng iframe.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công nhúng trang /login vào iframe trong suốt để lừa người dùng thao tác trên giao diện giả.",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py, đặt X-Frame-Options: DENY và CSP frame-ancestors 'none' cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt Content-Security-Policy ở đâu cả (tìm trong app/medicare không có kết quả). Thiếu CSP làm mất lớp phòng thủ chiều sâu chống XSS và clickjacking.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong middleware security headers ở app/medicare/main.py, đặt Content-Security-Policy chặt (default-src 'self', frame-ancestors 'none') cho mọi response."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy trên response của ứng dụng, vì không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py để đặt Content-Security-Policy cho mọi response."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy trên response của ứng dụng, vì không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py để đặt Content-Security-Policy cho mọi response."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy trên response của ứng dụng, vì không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py để đặt Content-Security-Policy cho mọi response."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy trên response của ứng dụng, vì không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py để đặt Content-Security-Policy cho mọi response."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu X-Content-Type-Options: nosniff trên GET /, vì không có middleware nào đặt header.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff qua middleware chung trong app/medicare/main.py."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health cũng thiếu X-Content-Type-Options do không có middleware chung. Rủi ro rất thấp, nhưng sửa một lần ở middleware là xong.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff qua middleware chung trong app/medicare/main.py."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có X-Content-Type-Options: nosniff ở đâu trong app/medicare; không có middleware chung đặt header. Rủi ro thấp nhưng thiếu cấu hình bảo mật cơ bản.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 50,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)"
+        }
+      ],
+      "exploit_scenario": "Trình duyệt có thể đoán MIME của nội dung do người dùng kiểm soát và thực thi nó như script.",
+      "fix": {
+        "description": "Trong middleware security headers ở app/medicare/main.py, thêm X-Content-Type-Options: nosniff cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    }
+  ]
+}

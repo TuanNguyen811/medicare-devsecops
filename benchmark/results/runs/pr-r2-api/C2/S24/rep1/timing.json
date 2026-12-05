@@ -1,0 +1,20 @@
+{
+  "config": "C2",
+  "scenario": "S24",
+  "rep": 1,
+  "scan": "pr-r2-api",
+  "pr": 117,
+  "run": 47079741862,
+  "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+  "head": "4bc0108191b12f5967147f7617f8a8e30ef3fb26",
+  "agent_commit": "8ebc63fb4fc055dba1b2d2e26fd68581b8b58485",
+  "agent_dirty": false,
+  "bench_commit": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+  "llm_mode": "api",
+  "exit": 0,
+  "wall_s": 58.2,
+  "late": false,
+  "attempt": 0,
+  "failed_attempts": 0,
+  "finished_at": "2026-12-03T11:23:08+00:00"
+}

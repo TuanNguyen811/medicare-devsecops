@@ -1,0 +1,20 @@
+{
+  "config": "C2",
+  "scenario": "D09",
+  "rep": 1,
+  "scan": "pr-r2-api",
+  "pr": 102,
+  "run": 47079125066,
+  "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+  "head": "67785f051cb9cc6ff2a9e52093a9e4c5a65a96db",
+  "agent_commit": "8ebc63fb4fc055dba1b2d2e26fd68581b8b58485",
+  "agent_dirty": false,
+  "bench_commit": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+  "llm_mode": "api",
+  "exit": 0,
+  "wall_s": 44.72,
+  "late": false,
+  "attempt": 0,
+  "failed_attempts": 0,
+  "finished_at": "2026-12-03T11:14:35+00:00"
+}

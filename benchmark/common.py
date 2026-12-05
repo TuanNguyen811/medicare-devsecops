@@ -1,11 +1,10 @@
 """Shared by pr_bench.py and evaluate.py: paths, the quality gate module, what the gate and the
-agent see for a PR's scanner results, the agent version, and run classification."""
+agent see for a PR's scanner results, and the agent version."""
 
 from __future__ import annotations
 
 import importlib.util
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -18,8 +17,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 RESULTS = HERE / "results"
 SCANNERS = ("codeql", "semgrep", "bandit", "trivy", "gitleaks", "checkov", "zizmor")
-USAGE_WAIT_S = 15 * 60
-USAGE_MAX_WAITS = 24  # six hours
 
 
 def load_gate():
@@ -48,8 +45,9 @@ def scan_views(scenario_dir: Path, gate) -> None:
     work = Path(tempfile.mkdtemp(prefix="bench-views-"))
     repo = work / "repo"
     try:
-        subprocess.run(["git", "fetch", "--quiet", "origin", meta["base"],
-                        f"pull/{meta['pr']}/head"], cwd=ROOT, check=True)
+        # By commit: GitHub does not always keep refs/pull/<n>/head of an open PR.
+        subprocess.run(["git", "fetch", "--quiet", "origin", meta["base"], meta["head"]],
+                       cwd=ROOT, check=True)
         subprocess.run(["git", "worktree", "add", "--quiet", "--detach", str(repo),
                         meta["head"]], cwd=ROOT, check=True)
         changed = sorted(gate.changed_from_git(meta["base"], meta["head"], repo))
@@ -88,35 +86,9 @@ def scan_views(scenario_dir: Path, gate) -> None:
         shutil.rmtree(work, ignore_errors=True)
 
 
-def agent_version() -> dict:
-    """The secagent code that produced a run: the git tree of agent/ (prompts included; it
-    changes only when agent/ does), and whether agent/ had uncommitted edits."""
-    commit = subprocess.run(["git", "rev-parse", "HEAD:agent"], cwd=ROOT, capture_output=True,
-                            text=True, check=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "agent"], cwd=ROOT,
-                           capture_output=True, text=True, check=True).stdout.strip()
-    return {"agent_commit": commit, "agent_dirty": bool(dirty)}
-
-
-_LIMIT = re.compile(r"claude-mcp: (usage-limit|[^\n]*(limit|quota|\b429\b))", re.IGNORECASE)
-_AUTH = re.compile(r"claude-mcp: auth", re.IGNORECASE)
-
-
-def classify(rundir: Path) -> str | None:
-    """'usage-limit' or 'auth' when Claude Code could not run, whether secagent failed or
-    stopped midway (meta.error)."""
-    text = ""
-    report = rundir / "report.json"
-    if report.is_file():
-        meta = json.loads(report.read_text(encoding="utf-8")).get("meta") or {}
-        text += str(meta.get("error") or "")
-    else:
-        for name in ("report.md", "trace.jsonl"):
-            path = rundir / name
-            if path.is_file():
-                text += path.read_text(encoding="utf-8", errors="replace")
-    if _AUTH.search(text):
-        return "auth"
-    if _LIMIT.search(text):
-        return "usage-limit"
-    return None
+def agent_version(commit: str) -> dict:
+    """The secagent code that produced a run: the git tree of agent/ at the PR's head commit
+    (prompts included; it changes only when agent/ does). The PR's pipeline ran that code."""
+    tree = subprocess.run(["git", "rev-parse", f"{commit}:agent"], cwd=ROOT,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    return {"agent_commit": tree, "agent_dirty": False}

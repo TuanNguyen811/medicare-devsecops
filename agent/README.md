@@ -14,7 +14,8 @@ Thiết kế nằm ở spec mục 5 (`docs/specs/2026-11-07-devsecops-ai-agent-d
 cd agent && uv sync --locked          # Python 3.12, uv
 
 # chạy từ gốc repo; sarif/ chứa file SARIF của các công cụ quét
-export LLM_PROVIDER=claude-mcp        # hoặc anthropic / openai / gemini kèm LLM_API_KEY
+export LLM_PROVIDER=anthropic LLM_MODEL=claude-sonnet-5-5 LLM_API_KEY=...
+# thử không cần key: LLM_PROVIDER=claude-mcp (Claude Code đã đăng nhập trên máy)
 uv run --project agent secagent --mode cli --repo . \
   --base origin/main --head HEAD --sarif-dir sarif --out out
 ```
@@ -27,14 +28,16 @@ Muốn có SARIF trên máy, chạy `bash security/scan-local.sh sarif HEAD` (Co
 
 Chọn bằng `LLM_PROVIDER`. Cả bốn chế độ chạy chung một code agent (prompt, công cụ, các pha, báo cáo); chỉ lớp gọi LLM khác nhau. Gate chỉ đọc `report.json`, nên đổi chế độ không làm đổi cách gate xử lý.
 
+Chế độ chính là gọi LLM qua API ngay trong job `ai-security-agent` trên CI; benchmark chạy chế độ này với `anthropic` / `claude-sonnet-5-5`. `claude-mcp` chỉ để thử và demo trên máy, không dùng khi triển khai thật.
+
 | `LLM_PROVIDER` | Model mặc định | Cần | Chạy ở |
 |---|---|---|---|
 | `anthropic` (mặc định) | `claude-opus-5-5` | `LLM_API_KEY` | CI và máy. SDK `anthropic` gốc; thinking luôn bật, `--thinking` đặt effort `high`; refusal fallback phía server và prompt caching. Có sẵn đơn giá |
 | `openai` | `gpt-5-mini` | `LLM_API_KEY` | CI và máy. Không gửi `temperature`; `--thinking` gửi `reasoning_effort="high"` |
 | `gemini` | `gemini-2.5-flash` | `LLM_API_KEY` | CI và máy. Qua endpoint tương thích OpenAI của Google; `--thinking` gửi `reasoning_effort="high"` |
-| `claude-mcp` | `claude-sonnet-5-5` | CLI `claude` đã đăng nhập, **không cần key** | **Chỉ trên máy**; `--mode ci` bị từ chối (thoát `2`) |
+| `claude-mcp` | `claude-sonnet-5-5` | CLI `claude` đã đăng nhập, **không cần key** | **Chỉ trên máy, để thử và demo**; `--mode ci` bị từ chối (thoát `2`) |
 
-Trên GitHub: đặt chế độ bằng biến repo (`gh variable set LLM_PROVIDER --body anthropic`), key là secret `LLM_API_KEY`. Không có key thì Agent thoát `2` và gate chạy chế độ `traditional`.
+Trên GitHub: đặt chế độ và model bằng biến repo (`gh variable set LLM_PROVIDER --body anthropic`, `gh variable set LLM_MODEL --body claude-sonnet-5-5`), key là secret `LLM_API_KEY`. Không có key, hoặc key sai hay bị vô hiệu, thì Agent thoát `2` và gate chạy chế độ `traditional`.
 
 Các biến khác:
 
@@ -46,9 +49,10 @@ Các biến khác:
 | `LLM_PRICE_IN_PER_M` / `LLM_PRICE_OUT_PER_M` | Đơn giá USD cho 1 triệu token, dùng để tính `cost_usd` (RQ3). Mặc định theo giá niêm yết của model: Claude Opus 5.5 là 4/20, Claude Sonnet 5.5 là 2/10 |
 | `CLAUDE_BIN` | Đường dẫn CLI `claude` cho `claude-mcp`, ví dụ bản `claude.exe` đi kèm extension VS Code |
 
-### `claude-mcp`
+### Chế độ thử `claude-mcp`
 
-Claude Code đã đăng nhập trên máy đóng vai LLM của Agent. Mỗi phiên review chạy một tiến trình `claude -p`:
+Claude Code đã đăng nhập trên máy đóng vai LLM của Agent, để thử Agent mà không cần key.
+Trên một PR, report được chuyển vào pipeline qua `security/handoff/local_review.py` ([`docs/pipeline.md`](../docs/pipeline.md)). Mỗi phiên review chạy một tiến trình `claude -p`:
 
 ```
 secagent ── phiên review (registry công cụ, nộp kết luận, trace, ngân sách) ──┐

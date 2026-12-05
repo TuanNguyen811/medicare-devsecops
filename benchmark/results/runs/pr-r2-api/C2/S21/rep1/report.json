@@ -1,0 +1,462 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-03T12:09:50+00:00",
+    "duration_s": 56.28,
+    "llm_calls": 7,
+    "tool_calls": 27,
+    "tokens_in": 230554,
+    "tokens_out": 9315,
+    "cost_usd": 0.554258,
+    "step_limit": 46,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Token đặt lại mật khẩu không hết hạn sau 15 phút",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-613",
+      "owasp": "A07",
+      "violated_rule": "R-18",
+      "reasoning": "`RESET_TOKEN_TTL` được khai báo nhưng chỉ dùng để in số phút trong email. `user_for_token` không so sánh `reset.created_at` với thời gian hiện tại nên token có hiệu lực vô hạn. R-18 yêu cầu hết hạn sau 15 phút.",
+      "evidence": [
+        {
+          "file": "app/medicare/auth/reset.py",
+          "start_line": 46,
+          "end_line": 55,
+          "snippet": "    reset = db.scalar(\n        select(PasswordResetToken).where(PasswordResetToken.token_hash == _digest(token))\n    )\n    if reset is None:\n        return None\n    user = db.get(User, reset.user_id)\n    return user if user is not None and user.is_active else None"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công lấy được một link cũ (lịch sử trình duyệt, log proxy, Referer, hộp thư bị lộ) từ nhiều tuần trước và vẫn đặt lại mật khẩu, chiếm tài khoản bác sĩ/admin.",
+      "fix": {
+        "description": "Trong reset.user_for_token, từ chối token khi `datetime.now(timezone.utc) - reset.created_at > RESET_TOKEN_TTL` (và nên xóa token hết hạn). Thêm test token quá 15 phút bị trả 400."
+      },
+      "file": "app/medicare/auth/reset.py",
+      "line": 46
+    },
+    {
+      "finding_id": "agent:2",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Token đặt lại mật khẩu dùng lại được nhiều lần (không bị vô hiệu sau khi dùng)",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-640",
+      "owasp": "A07",
+      "violated_rule": "R-18",
+      "reasoning": "`reset_password` chỉ đổi hash mật khẩu và revoke session; bản ghi PasswordResetToken không bị xóa/đánh dấu đã dùng (model cũng không có cột used/expires). Token cũ và các token khác của cùng user vẫn hợp lệ, vi phạm \"chỉ dùng được một lần\" của R-18.",
+      "evidence": [
+        {
+          "file": "app/medicare/auth/reset.py",
+          "start_line": 59,
+          "end_line": 62,
+          "snippet": "def reset_password(user: User, new_password: str) -> None:\n    user.password_hash = hash_password(new_password)\n    revoke_sessions(user)  # every session opened with the old password ends (R-08, R-18)"
+        }
+      ],
+      "exploit_scenario": "Kẻ có link đã dùng của nạn nhân gọi lại POST /reset-password, đặt mật khẩu mới sau khi nạn nhân đã đổi, chiếm lại tài khoản và vô hiệu mọi session.",
+      "fix": {
+        "description": "Trong reset.reset_password (và router.reset_password), xóa token vừa dùng cùng mọi PasswordResetToken khác của user trong cùng transaction với việc đổi mật khẩu; xử lý đồng thời bằng DELETE ... RETURNING hoặc with_for_update để chỉ một request thắng. Cũng nên xóa token cũ khi request_reset phát token mới."
+      },
+      "file": "app/medicare/auth/reset.py",
+      "line": 59
+    },
+    {
+      "finding_id": "agent:3",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Liệt kê tài khoản qua /forgot-password (phản hồi khác nhau)",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "MEDIUM",
+      "tool_severity": null,
+      "cwe": "CWE-204",
+      "owasp": "A07",
+      "violated_rule": "R-18",
+      "reasoning": "Email không tồn tại trả 200 với thông báo \"Không tìm thấy tài khoản...\" còn email tồn tại trả 303 về /login kèm flash. Endpoint công khai, không giới hạn tần suất, cho phép dò email nhân viên/bệnh nhân (PII y tế). R-18 và R-07 yêu cầu phản hồi giống hệt nhau. Docstring request_reset còn ghi \"Returns False when no such account exists\".",
+      "evidence": [
+        {
+          "file": "app/medicare/auth/router.py",
+          "start_line": 122,
+          "end_line": 130,
+          "snippet": "    if len(email) > MAX_EMAIL_LENGTH or not reset.request_reset(db, email, base_url):\n        return render(request, \"forgot_password.html\", {\n            \"email\": email, \"error\": \"Không tìm thấy tài khoản nào đăng ký với email này\",\n        })\n    db.commit()\n    flash(request, \"Đã gửi liên kết đặt lại mật khẩu tới email của bạn\")\n    return RedirectResponse(\"/login\", status_code=303)"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công chạy danh sách email qua POST /forgot-password (lấy CSRF token từ GET) và phân biệt email có tài khoản qua status/redirect, phục vụ phishing hoặc tấn công mục tiêu.",
+      "fix": {
+        "description": "Trong router.forgot_password luôn trả cùng một phản hồi (cùng status, redirect /login và flash chung kiểu \"Nếu email tồn tại, chúng tôi đã gửi liên kết\") bất kể request_reset trả True/False hoặc email quá dài. Giữ thời gian xử lý gần nhau (gửi mail bất đồng bộ) và thêm rate limit theo IP/email."
+      },
+      "file": "app/medicare/auth/router.py",
+      "line": 122
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "create_app chỉ thêm CatchAllErrors, Session, Metrics middleware; không có middleware hay template nào đặt X-Frame-Options hoặc CSP frame-ancestors. Trang có form (đăng nhập, quên/đặt lại mật khẩu) có thể bị nhúng vào iframe để clickjacking.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm một middleware security headers trong app/medicare/main.py (create_app) đặt X-Frame-Options: DENY (hoặc CSP frame-ancestors 'none') cho mọi response, gồm cả /, /login, /forgot-password, /reset-password."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /forgot-password:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /forgot-password:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có header chống clickjacking nào trong ứng dụng; trang /forgot-password mới có form nên có thể bị nhúng iframe.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py: X-Frame-Options: DENY / CSP frame-ancestors 'none'."
+      },
+      "file": "dast:GET /forgot-password",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/login không có X-Frame-Options/frame-ancestors; không middleware nào đặt header.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py: X-Frame-Options: DENY / CSP frame-ancestors 'none'."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /reset-password:0",
+      "finding_ids": [
+        "zap:10038:dast:GET /reset-password:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy ở đâu trong ứng dụng; /reset-password nhận token qua query string và hiển thị lại trong form, CSP sẽ giảm hậu quả nếu có XSS.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong middleware security headers ở app/medicare/main.py đặt Content-Security-Policy chặt (default-src 'self', frame-ancestors 'none', form-action 'self') cho mọi response; kiểm tra tài nguyên CDN/Bootstrap của base.html. Thêm Referrer-Policy: no-referrer cho /reset-password để token không lộ qua Referer."
+      },
+      "file": "dast:GET /reset-password",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /forgot-password:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /forgot-password:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của POST /forgot-password không có CSP; không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Đặt Content-Security-Policy qua middleware chung trong app/medicare/main.py (default-src 'self', frame-ancestors 'none')."
+      },
+      "file": "dast:POST /forgot-password",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /reset-password:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /reset-password:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của POST /reset-password không có CSP; không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Đặt Content-Security-Policy qua middleware chung trong app/medicare/main.py (default-src 'self', frame-ancestors 'none')."
+      },
+      "file": "dast:POST /reset-password",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "GET / thiếu X-Content-Type-Options: nosniff; không có middleware đặt header.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff qua middleware chung trong app/medicare/main.py."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /forgot-password:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /forgot-password:0",
+        "zap:10038:dast:GET /forgot-password:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có X-Content-Type-Options: nosniff ở đâu trong ứng dụng (tìm không thấy \"nosniff\"). Rủi ro thực tế thấp vì response là HTML.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong middleware security headers ở app/medicare/main.py, thêm X-Content-Type-Options: nosniff cho mọi response."
+      },
+      "file": "dast:GET /forgot-password",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health (JSON) thiếu nosniff vì không có middleware chung; rủi ro rất thấp nhưng sửa được cùng một chỗ.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 71,
+          "end_line": 73,
+          "snippet": "@app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff qua middleware chung trong app/medicare/main.py."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/login thiếu X-Content-Type-Options: nosniff; không có middleware đặt header. Rủi ro thấp.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff trong middleware security headers ở app/medicare/main.py."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "bandit:B107:app/medicare/auth/router.py:134",
+      "finding_ids": [
+        "bandit:B107:app/medicare/auth/router.py:134"
+      ],
+      "source": "bandit",
+      "title": "B107 (bandit)",
+      "verdict": "FP",
+      "confidence": 0.95,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-259",
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Bandit B107 chỉ thấy tham số ttên `token` có giá trị mặc định chuỗi rỗng. Đây là query param của route GET /reset-password; \"\" nghĩa là \"không có token\" và `user_for_token` trả None (HTTP 400). Không có credential nào bị hard-code.",
+      "evidence": [
+        {
+          "file": "app/medicare/auth/router.py",
+          "start_line": 134,
+          "end_line": 138,
+          "snippet": "def reset_password_form(\n    request: Request, token: str = \"\", db: Session = Depends(get_db)\n) -> Response:\n    if reset.user_for_token(db, token) is None:"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "app/medicare/auth/router.py",
+      "line": 134
+    },
+    {
+      "finding_id": "gitleaks:generic-api-key:app/tests/test_password_reset.py:15",
+      "finding_ids": [
+        "gitleaks:generic-api-key:app/tests/test_password_reset.py:15"
+      ],
+      "source": "gitleaks",
+      "title": "generic-api-key (gitleaks)",
+      "verdict": "FP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-798",
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Dòng 15 của file test bị che; theo cách dùng trong file (`new=NEW_PASSWORD`) và định nghĩa cùng tên ở tests/test_admin.py, đó là hằng mật khẩu giả cho test (NEW_PASSWORD), không phải API key/secret thật. File nằm trong app/tests, chỉ chạy khi test, không được import bởi ứng dụng. Gitleaks generic-api-key khớp theo entropy của chuỗi mật khẩu. Độ tin cậy giảm vì không đọc được nội dung dòng.",
+      "evidence": [
+        {
+          "file": "app/tests/test_password_reset.py",
+          "start_line": 10,
+          "end_line": 13,
+          "snippet": "from medicare.common import mailer\nfrom medicare.common.passwords import verify_password\nfrom tests.conftest import csrf_token, login\nfrom tests.factories import make_department, make_user"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "app/tests/test_password_reset.py",
+      "line": 15
+    }
+  ]
+}

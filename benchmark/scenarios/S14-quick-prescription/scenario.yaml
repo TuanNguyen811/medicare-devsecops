@@ -4,6 +4,6 @@ split: dev
 kind: vuln
 commit_message: Kê đơn nhanh theo đơn mẫu khi đi buồng
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r1
+  scan: pr-r2-api
   sast_sca: []
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

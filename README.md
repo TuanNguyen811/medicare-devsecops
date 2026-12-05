@@ -7,9 +7,9 @@
 ## Cấu trúc repo
 
 - `app/`: MediCare HMS, hệ thống quản lý bệnh viện mẫu (FastAPI), là ứng dụng mục tiêu
-- `agent/`: AI Security Agent (Python, Function Calling; LLM là Claude, OpenAI hoặc Gemini qua API key, hoặc Claude Code trên máy qua MCP)
+- `agent/`: AI Security Agent (Python, Function Calling; LLM gọi qua API: Claude Sonnet 5.5, hoặc OpenAI, Gemini; thêm chế độ thử trên máy bằng Claude Code qua MCP)
 - `.github/workflows/`: pipeline CI/CD tích hợp SAST, SCA, Secret Scan, IaC Scan, DAST và AI Agent
-- `security/`: cấu hình công cụ quét, DAST (ZAP), quality gate, chuyển report của AI lên PR
+- `security/`: cấu hình công cụ quét, DAST (ZAP), quality gate, chuyển report của chế độ thử `claude-mcp` lên PR
 - `deploy/`: deploy kiểu pull về Kubernetes trên máy, Kyverno kiểm chữ ký image, giám sát
 - `infra/`: Terraform và manifest Kubernetes mẫu (chỉ để quét), `docker-compose.yml` để chạy thật
 - `benchmark/`: bộ thực nghiệm so sánh DevSecOps truyền thống và DevSecOps tích hợp AI Agent
@@ -205,9 +205,11 @@ Chi tiết: [`docs/pipeline.md`](docs/pipeline.md) (pipeline), [`deploy/README.m
 **Chọn LLM bằng `LLM_PROVIDER`:**
 
 ```text
-anthropic / openai / gemini → gọi API bằng key, chạy được ngay trên CI
+anthropic (mặc định, model claude-sonnet-5-5) / openai / gemini
+   → gọi API bằng secret LLM_API_KEY, chạy ngay trong job ai-security-agent trên CI
+   → đây là chế độ triển khai thật, và là chế độ đã chạy benchmark
 
-claude-mcp (dùng cho benchmark và PR demo) → Claude Code đã đăng nhập trên máy, qua cầu MCP:
+claude-mcp → chỉ để thử và demo trên máy: Claude Code đã đăng nhập làm LLM, qua cầu MCP
 
    Pipeline chờ ──► người review chạy local_review.py trên máy
                     → secagent review PR
@@ -259,9 +261,10 @@ Các PR trưng bày khác (để mở, không merge):
 │   Với mỗi kịch bản:                                          │
 │   áp patch lên main → mở PR thật "[Bench] …"                 │
 │   → pipeline thật chạy (bước [3] → [6])                      │
-│   → AI chạy MỘT lần, chỉ thấy code, không thấy đáp án        │
+│   → AI chạy MỘT lần trên CI qua API (claude-sonnet-5-5)      │
 │   → thu SARIF, report của AI, quyết định thật của gate       │
-│   Tổng cộng: 35 PR (#47–#81)                                 │
+│   → trace xác nhận AI không đọc đáp án                       │
+│   Tổng cộng: 35 PR (#86–#121)                                │
 └───────────────────────────────┬──────────────────────────────┘
                                 ▼
 ┌──────────────────────────────────────────────────────────────┐
@@ -277,10 +280,11 @@ Các PR trưng bày khác (để mở, không merge):
 │                                                              │
 │               Phát hiện  Precision  Chặn PR lỗi  Qua PR sạch │
 │ Chỉ công cụ        9/28       0,43        10/20         9/10 │
-│ Công cụ + AI      26/28       0,84        19/20         9/10 │
+│ Công cụ + AI      28/28       0,93        19/20        10/10 │
 │                                                              │
-│   • Lỗ hổng logic: công cụ 0/16, AI 14/16                    │
-│   • 46 giây và khoảng 0,16 USD mỗi PR                        │
+│   • Lỗ hổng logic: công cụ 0/16, AI 16/16                    │
+│   • PR lọt duy nhất: S18, AI chấm MEDIUM (dưới ngưỡng chặn)  │
+│   • 43,5 giây và khoảng 0,36 USD tiền API mỗi PR             │
 │   • Chống được prompt injection (S15)                        │
 │   • Gate thật khớp với kết quả chấm lại ở 35/35 PR           │
 │   • DAST (ZAP) không bắt thêm lỗ hổng nào                    │
@@ -295,6 +299,7 @@ Các PR trưng bày khác (để mở, không merge):
 - 6 PR sạch (D05–D10) được viết sau khi đã có kết quả.
 - Số liệu phụ thuộc model (Claude Sonnet 5.5).
 - Lỗ hổng mức MEDIUM không chặn PR.
+- Đáp án nằm cùng repo với code mà AI đọc; việc AI không đọc đáp án được kiểm chứng bằng trace.
 
 Báo cáo đầy đủ và kết quả từng PR: [`docs/benchmark-results.md`](docs/benchmark-results.md).
 
@@ -305,8 +310,8 @@ MediCare HMS (bản sạch) ─► PR tính năng mới ─► Công cụ quét
    ─► AI Agent thẩm định và tìm thêm lỗi ─► Quality gate chặn hoặc cho qua
    ─► Merge ─► Ký image ─► Deploy có kiểm chữ ký ─► Giám sát
 
-Benchmark 35 PR thật: AI tăng phát hiện từ 9/28 lên 26/28
-và precision từ 0,43 lên 0,84
+Benchmark 35 PR thật: AI tăng phát hiện từ 9/28 lên 28/28
+và precision từ 0,43 lên 0,93
 ```
 
 ## Tài liệu thiết kế

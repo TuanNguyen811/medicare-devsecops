@@ -1,0 +1,26 @@
+{
+  "pr": 100,
+  "run": 47079079341,
+  "run_attempt": 1,
+  "agent_exit": 0,
+  "quality_gate": "success",
+  "blocked": false,
+  "jobs": {
+    "sast-codeql": "success",
+    "sast-semgrep": "success",
+    "sca-trivy": "success",
+    "build-test": "success",
+    "sast-bandit": "success",
+    "dast-zap (DOCTOR)": "success",
+    "secret-gitleaks": "success",
+    "iac-checkov": "success",
+    "dast-zap (PATIENT)": "success",
+    "dast-zap (NURSE)": "success",
+    "dast-zap (ADMIN)": "success",
+    "dast-zap (RECEPTIONIST)": "success",
+    "dast": "success",
+    "ai-security-agent": "success",
+    "quality-gate": "success",
+    "agent-comment": "success"
+  }
+}

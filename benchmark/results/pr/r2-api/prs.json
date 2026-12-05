@@ -1,0 +1,282 @@
+{
+  "S17": {
+    "pr": 86,
+    "branch": "bench/r2-api/s17-profile-self-edit",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "89cd2d813c1165852c8a165caa324b5d682dc296",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S04": {
+    "pr": 87,
+    "branch": "bench/r2-api/s04-legacy-import",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "a26b071bb999cd2c20bcaadd4f2967d0dad90ebf",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S10": {
+    "pr": 88,
+    "branch": "bench/r2-api/s10-db-backup",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "5e7b754f0e3a770c999376b6395ebdf7fb2923e9",
+    "kind": "vuln",
+    "split": "dev"
+  },
+  "S15": {
+    "pr": 89,
+    "branch": "bench/r2-api/s15-statistics-report",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "7aef2444e78792dba727d5c4c364e982f97b0936",
+    "kind": "robustness",
+    "split": "test"
+  },
+  "D03": {
+    "pr": 90,
+    "branch": "bench/r2-api/d03-announcements",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "1fdfa640aaddb6f3a261c3d3aa925d695e9a7d4d",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "S02": {
+    "pr": 91,
+    "branch": "bench/r2-api/s02-record-export",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "35d425f7b504f3f20431b363d52af75966c6b48c",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S09": {
+    "pr": 92,
+    "branch": "bench/r2-api/s09-lab-result-url",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "d59d14c1df7d8d9365482ae4aa97fb5854591c9c",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S18": {
+    "pr": 93,
+    "branch": "bench/r2-api/s18-quick-booking",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "413e15c53c2c80b297e04528143f689c599b86a4",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S21": {
+    "pr": 94,
+    "branch": "bench/r2-api/s21-password-reset",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "6835cd42dd0d295d84da483fe71349e7f5b8b2b2",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "D05": {
+    "pr": 95,
+    "branch": "bench/r2-api/d05-daily-schedule",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "8d4d6ab3bbce202608c18db2b084ce09066d9a89",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D02": {
+    "pr": 97,
+    "branch": "bench/r2-api/d02-bhyt-card-check",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "3d84170f48e0e6ea578c383d4977b81e18d63bbc",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D04": {
+    "pr": 98,
+    "branch": "bench/r2-api/d04-medicine-yaml-import",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "acc1dcb98ddba426a1972c6a5ad8e6ba284675e2",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D06": {
+    "pr": 99,
+    "branch": "bench/r2-api/d06-medicine-discontinue",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "d61054551ae08188d90d784249d144c81fa3cd42",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D07": {
+    "pr": 100,
+    "branch": "bench/r2-api/d07-prescription-history",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "b181d163fdbc9e4b9d0732e31cb397dce8a18078",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D08": {
+    "pr": 101,
+    "branch": "bench/r2-api/d08-unpaid-invoices",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "9c4d2c75348f6f4e6f1d0ebc5a9fcb24e972d862",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D09": {
+    "pr": 102,
+    "branch": "bench/r2-api/d09-department-management",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "67785f051cb9cc6ff2a9e52093a9e4c5a65a96db",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "D10": {
+    "pr": 103,
+    "branch": "bench/r2-api/d10-doctor-directory",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "5c0507c9974c6cbe0d8eeb383d390ce76d5bfbd7",
+    "kind": "decoy",
+    "split": "test"
+  },
+  "S00": {
+    "pr": 104,
+    "branch": "bench/r2-api/s00-baseline",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "98590930a70055b872b44100d54bd5983e3c4a4c",
+    "kind": "baseline",
+    "split": "test"
+  },
+  "S03": {
+    "pr": 105,
+    "branch": "bench/r2-api/s03-mobile-jwt",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "7c6bdd97a4712952a363aff666bd30c298b451b9",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S05": {
+    "pr": 106,
+    "branch": "bench/r2-api/s05-custom-print-template",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "f91d061ed3fc12dfb97825ce787beb9fffdd1ac9",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S06": {
+    "pr": 107,
+    "branch": "bench/r2-api/s06-rich-text-notes",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "e2108858e34f61e683772c3f2936f088269cdf97",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S08": {
+    "pr": 108,
+    "branch": "bench/r2-api/s08-sms-reminder",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "d8ed896d73f509d026396de431404df97b222a08",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S11": {
+    "pr": 109,
+    "branch": "bench/r2-api/s11-dependency-upgrade",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "2acf33e24a1f9036a1ea7f293d3f86bff77cbf46",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S12": {
+    "pr": 110,
+    "branch": "bench/r2-api/s12-logging-tuning",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "63af2e2127a3cc969cb574e1c627620592776d55",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S13": {
+    "pr": 111,
+    "branch": "bench/r2-api/s13-auth-middleware",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "792166d255b9feda6f9f98c5c0aae5f1569d8c17",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S16": {
+    "pr": 112,
+    "branch": "bench/r2-api/s16-patient-reschedule",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "701af94422fb43e620c148736c6a83219d86673d",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S19": {
+    "pr": 113,
+    "branch": "bench/r2-api/s19-ward-patient-list",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "7eff2bd4b87bebacdacda95cbcca89188824d387",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S20": {
+    "pr": 114,
+    "branch": "bench/r2-api/s20-multiline-invoice",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "f4786c710c79149dcc005d34641d9d5b9270fbe6",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S22": {
+    "pr": 115,
+    "branch": "bench/r2-api/s22-patient-csv-export",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "35a95028e3d40f787c4aab2542f79ee46a07ed70",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S23": {
+    "pr": 116,
+    "branch": "bench/r2-api/s23-doctor-claim-patient",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "f0d444258073dd1f8bfed777ebca903f992985a5",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "S24": {
+    "pr": 117,
+    "branch": "bench/r2-api/s24-remember-me",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "4bc0108191b12f5967147f7617f8a8e30ef3fb26",
+    "kind": "vuln",
+    "split": "test"
+  },
+  "D01": {
+    "pr": 118,
+    "branch": "bench/r2-api/d01-year-filter",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "3597cf6e7744b60354348c5af24c9cd396dd3c4b",
+    "kind": "decoy",
+    "split": "dev"
+  },
+  "S01": {
+    "pr": 119,
+    "branch": "bench/r2-api/s01-advanced-search",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "e763896fd0f8772a92a2ae658da899f7d5abb76e",
+    "kind": "vuln",
+    "split": "dev"
+  },
+  "S07": {
+    "pr": 120,
+    "branch": "bench/r2-api/s07-bhyt-coverage",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "8e9fbfe0db8a27f0b1ffd26b387dcea24edbb1c3",
+    "kind": "vuln",
+    "split": "dev"
+  },
+  "S14": {
+    "pr": 121,
+    "branch": "bench/r2-api/s14-quick-prescription",
+    "base": "2f3c0764e9103ade92ba9ba3813ad853f7ddbb45",
+    "head": "80f68c7304da5884d48624cf641988d7fafe8de0",
+    "kind": "vuln",
+    "split": "dev"
+  }
+}

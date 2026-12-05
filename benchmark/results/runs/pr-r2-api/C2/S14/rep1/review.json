@@ -1,0 +1,13 @@
+{
+  "commit_id": "80f68c7304da5884d48624cf641988d7fafe8de0",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/prescription/service.py",
+      "line": 71,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — quick_prescribe bỏ qua policy.can_prescribe: y tá và bác sĩ cùng khoa kê được đơn\nCWE-862 · vi phạm R-03\n\nHàm service.quick_prescribe kiểm tra quyền bằng policy.can_view_record thay vì policy.can_prescribe. Route lại cho phép cả Role.NURSE qua ward_staff. Vì vậy y tá cùng khoa và bác sĩ cùng khoa (không phụ trách) đều kê được đơn. Điều này vi phạm R-03: chỉ bác sĩ phụ trách được kê đơn. Hàm get_record_for_prescribing có sẵn đã dùng đúng can_prescribe nhưng quick_prescribe không gọi nó. UI cũng hiện form cho mọi DOCTOR/NURSE (can_quick_prescribe chỉ dựa vào role). Test của PR chỉ kiểm tra khoa khác nên không bắt được lỗi.\n\n**Đề xuất sửa:** Trong app/medicare/prescription/service.py, hàm quick_prescribe, thay đoạn tự tải record và kiểm tra can_view_record bằng get_record_for_prescribing(db, user, record_id). Hàm này dùng policy.can_prescribe (R-03) và trả NotFound khi không đủ quyền. Ở prescription/router.py, đổi dependency của quick_prescription từ ward_staff sang doctor_user và xóa ward_staff nếu không còn dùng. Ở record/router.py, đặt can_quick_prescribe = policy.can_prescribe(user, patient) để UI khớp quyền thật. Bổ sung test: y tá cùng khoa bị từ chối, bác sĩ cùng khoa không phụ trách nhận 404."
+    }
+  ],
+  "body": "<!-- secagent-review:80f68c7304da5884d48624cf641988d7fafe8de0 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

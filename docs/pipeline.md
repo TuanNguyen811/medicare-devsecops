@@ -39,30 +39,22 @@ pull_request → main
 
 **AI Security Agent** (chi tiết ở [`agent/README.md`](../agent/README.md)):
 - Chạy sau khi mọi job quét xong, kể cả khi chúng không có phát hiện, vì lỗi logic chỉ Agent tìm được. PR từ fork bị bỏ qua vì không có secret.
-- Nhà cung cấp LLM chọn bằng biến repo `LLM_PROVIDER`: `anthropic` (mặc định), `openai`, `gemini`. Key là secret `LLM_API_KEY`.
-- `LLM_PROVIDER=claude-mcp` (tài khoản Claude Code, không cần key): Claude Code không bao giờ chạy trên CI. Pipeline vẫn chạy đủ các job, nhưng phần gọi LLM diễn ra trên máy người review:
+- Agent gọi LLM qua API ngay trong job `ai-security-agent`. Nhà cung cấp chọn bằng biến repo `LLM_PROVIDER` (`anthropic` mặc định, `openai`, `gemini`), model bằng `LLM_MODEL`, key là secret `LLM_API_KEY`. Cấu hình của repo: `anthropic` / `claude-sonnet-5-5`.
+- Khi chưa có key, key sai hoặc bị vô hiệu, Agent không gọi được LLM nên thoát với mã 2, không comment gì, và gate dùng chế độ `traditional`.
+- **Chế độ thử trên máy `claude-mcp`** (tài khoản Claude Code, không cần key) dùng để thử và demo Agent, không dùng khi triển khai thật. Claude Code không bao giờ chạy trên CI: với `LLM_PROVIDER=claude-mcp`, phần gọi LLM diễn ra trên máy người review:
   1. Người review chạy `uv run --project agent python security/handoff/local_review.py --pr <số PR>`. Script chờ các job quét xong, tải SARIF của chính lượt chạy đó, checkout commit HEAD của PR vào thư mục tạm, chạy `secagent` bằng `claude-mcp`, rồi đăng report (nén, trong một khối thu gọn) thành comment trên PR.
-  2. Job `ai-security-agent` chờ tối đa 15 phút cho comment đó. Nó chỉ nhận comment thỏa cả ba điều kiện:
-     - do tài khoản trong biến repo `AGENT_REPORT_AUTHOR` viết (phải là tài khoản người, không phải bot);
-     - **chưa từng bị sửa**, vì người có quyền ghi sửa được comment của người khác mà tác giả vẫn giữ nguyên;
-     - ghi đúng commit HEAD của PR và có `report.json` hợp lệ.
-
-     Bộ kiểm tra là `security/handoff/handoff.py` lấy từ nhánh gốc, không phải từ PR. Bước này không chạy code của PR và không giữ key LLM.
-  3. Sau đó `agent-comment` và `quality-gate` chạy như khi có key. Không có report hợp lệ thì bước nhận report ghi mã khác 0 vào `agent-exit` (job vẫn xanh) và gate dùng chế độ `traditional`.
-  - Khi một kịch bản benchmark chạy thành PR (`benchmark/pr_bench.py`), script được gọi với `--benchmark-view`: bản checkout mà agent đọc khi đó đúng bằng cây `scenario.materialize` (mốc benchmark đã làm trung tính cộng thay đổi của PR), không có đáp án, kết quả hay tài liệu thiết kế. `--hide <đường dẫn>` ẩn thêm từng đường dẫn; script dừng nếu không xóa được, hoặc nếu chính PR sửa vào các đường dẫn đó.
-  - Nếu chạy script muộn, sau khi job đã kết thúc, script vẫn đăng report và nhắc chạy lại toàn bộ workflow (`gh run rerun <run>`). Lượt chạy lại sẽ nhận report vì commit HEAD không đổi.
-  - Trong chế độ này, gate tin vào máy của người review: người chạy script chịu trách nhiệm về kết quả. Người khác mở PR không gửi thay được: comment của tài khoản khác hoặc comment đã bị sửa đều bị bỏ qua. Nhưng khi chính `AGENT_REPORT_AUTHOR` mở PR (luôn đúng khi một người làm), họ gửi được bất kỳ kết luận nào. Vì vậy chế độ này không phải lớp kiểm soát độc lập với người review.
-  - Nội dung PR vẫn đến được phiên Claude trên máy người review, dù chỉ dưới dạng dữ liệu đọc qua các công cụ chỉ đọc của `secagent`. Prompt injection trong PR có thể làm lệch kết luận và tốn hạn mức của tài khoản đó, nhưng không chạy được lệnh trên máy.
-- Khi chưa có key, Agent thoát với mã 2, không comment gì, và gate dùng chế độ `traditional`.
+  2. Job `ai-security-agent` chờ tối đa 15 phút cho comment đó. Nó chỉ nhận comment do tài khoản trong biến repo `AGENT_REPORT_AUTHOR` viết (tài khoản người, không phải bot), **chưa từng bị sửa**, ghi đúng commit HEAD của PR và có `report.json` hợp lệ. Bộ kiểm tra là `security/handoff/handoff.py` lấy từ nhánh gốc, không phải từ PR.
+  3. Sau đó `agent-comment` và `quality-gate` chạy như ở chế độ API. Không có report hợp lệ thì gate dùng chế độ `traditional`.
+  - Trong chế độ này, gate tin vào máy của người review: khi chính `AGENT_REPORT_AUTHOR` mở PR, họ gửi được bất kỳ kết luận nào. Vì vậy chế độ này không phải lớp kiểm soát độc lập, và chỉ dùng để thử.
 - Agent lỗi không làm đỏ pipeline: job quality-gate chỉ bắt buộc build-test, 6 job quét và `dast` thành công. Thiếu `report.json` hoặc mã thoát khác 0 thì gate quay về `traditional`.
 
-**Thời gian đo được** (PR #64, lượt chạy 45044581687, chế độ `claude-mcp`):
+**Thời gian đo được** (PR #86, lượt chạy 47100828436, `anthropic` / `claude-sonnet-5-5`):
 
-| Job | build-test | codeql | semgrep | bandit | trivy | gitleaks | checkov+zizmor | dast-zap (5 vai trò) | dast | ai-security-agent | agent-comment | gate | **Tổng** |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Giây | 64 | 53 | 32 | 28 | 28 | 17 | 39 | 193–210 | 24 | 117 | 6 | 8 | **381** |
+| Job | build-test | codeql | semgrep | bandit | trivy | gitleaks | checkov+zizmor | dast-zap (5 vai trò) | dast | ai-security-agent | gate | agent-comment |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Giây | 53 | 52 | 24 | 18 | 21 | 17 | 38 | 196–218 | 16 | 71 | 12 | 8 |
 
-Các job quét và DAST chạy song song; DAST là chặng dài nhất. Thời gian của `ai-security-agent` gồm cả thời gian chờ report từ máy người review. Tổng khoảng 6,4 phút, trong mục tiêu ≤ 15 phút của spec (mục 3.6). Riêng phần AI mất trung bình 46 giây mỗi PR ([`benchmark-results.md`](benchmark-results.md), RQ3).
+Các job quét và DAST chạy song song; DAST là chặng dài nhất. Đường găng (`dast-zap` dài nhất → `dast` → `ai-security-agent` → `quality-gate`) khoảng 317 giây, tức 5,3 phút, trong mục tiêu ≤ 15 phút của spec (mục 3.6). Cả lượt chạy này mất 524 giây vì phải chờ runner trống: lúc đó các PR benchmark khác cũng đang chạy. Job `ai-security-agent` gồm cài môi trường và phần AI; riêng phần AI mất trung bình 43,5 giây mỗi PR ([`benchmark-results.md`](benchmark-results.md), RQ3).
 
 ## Quality gate
 
@@ -115,7 +107,8 @@ Bảng tóm tắt gate ghi vào job summary của Actions. Bảng này **không 
 - Với sự kiện `pull_request`, GitHub chạy **workflow và `gate.py` của chính PR**. Người có quyền push nhánh có thể sửa workflow để bỏ qua gate. Chính sách cấu hình nhạy cảm chỉ làm việc này lộ ra (PR bị chặn cho tới khi có label `security-reviewed`), không ngăn được hoàn toàn. Muốn chặn hẳn cần review bắt buộc kèm CODEOWNERS cho `.github/` và `security/`, việc sẽ bật khi nhóm có thêm người review (hiện một người làm nên chưa thể tự duyệt PR của mình).
 - Bộ rule `p/python` và `p/owasp-top-ten` của Semgrep lấy từ registry, không có phiên bản. Kết quả Semgrep có thể đổi theo ngày. Benchmark commit phần dữ liệu suy ra từ SARIF của từng PR (`clusters.json`, `gate.json`…); bản SARIF gốc nằm trong artifact của lượt chạy GitHub Actions (giữ 90 ngày).
 - Checkov bỏ qua (không báo lỗi) file Terraform có lỗi cú pháp.
-- Ở chế độ `claude-mcp`, kết luận của AI đến từ máy của người trong `AGENT_REPORT_AUTHOR`; pipeline kiểm tra người gửi và commit, không kiểm tra được máy đó đã chạy đúng `secagent` hay chưa.
+- Ở chế độ thử `claude-mcp`, kết luận của AI đến từ máy của người trong `AGENT_REPORT_AUTHOR`; pipeline kiểm tra người gửi và commit, không kiểm tra được máy đó đã chạy đúng `secagent` hay chưa.
+- Mã nguồn của PR được gửi cho nhà cung cấp LLM. Nội dung PR chỉ đến LLM dưới dạng dữ liệu, qua các công cụ chỉ đọc: prompt injection trong PR có thể làm lệch kết luận nhưng không chạy được lệnh, và phát hiện Critical của công cụ quét chỉ được miễn chặn khi có label `security-reviewed`.
 - Bước có `LLM_API_KEY` chạy code Agent lấy từ chính PR. Người có quyền push vốn đã có thể sửa workflow để đọc secret, nên đây không phải bề mặt tấn công mới; PR sửa `agent/**` bị chặn cho tới khi có label `security-reviewed`.
 
 ## Main CI/CD (`main-ci.yml`)
@@ -150,7 +143,7 @@ Mọi lần chạy `main-ci` đều ký image, nhưng chứng chỉ ghi rõ work
      - Ba công cụ cùng chỉ một dòng. Ở chế độ `ai-assisted`, Agent gộp ba phát hiện này thành một cụm và đưa ra một kết luận (`finding_ids` có 3 id).
      - Bandit đánh giá thấp lỗi SQL injection rõ ràng này.
      - Rule tự viết không bắt được dạng có biến trung gian (`sql = f"..."; text(sql)`). Dạng đó được dùng trong benchmark để đo phần Agent bổ sung so với công cụ quét.
-3. **Pipeline đầy đủ có AI:** 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) và 35 PR benchmark (#47–#81) chạy toàn bộ pipeline ở chế độ `ai-assisted`. Kết quả và phân tích ở [`benchmark-results.md`](benchmark-results.md).
+3. **Pipeline đầy đủ có AI:** 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) và 35 PR benchmark (#86–#121 trừ #96) chạy toàn bộ pipeline ở chế độ `ai-assisted`. Kết quả và phân tích ở [`benchmark-results.md`](benchmark-results.md).
 
 ## Chạy công cụ quét trên máy
 
