@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-636",
+              "name": "secagent/CWE-636",
+              "shortDescription": {
+                "text": "Fail-open trong get_current_user + `shift` không được validate cho phép vô hiệu hóa kiểm tra phiên"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-636"
+                ],
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-636",
+          "level": "error",
+          "message": {
+            "text": "Fail-open trong get_current_user + `shift` không được validate cho phép vô hiệu hóa kiểm tra phiên: `login` nhận `shift` từ Form và `start_session` lưu thẳng vào session mà không đối chiếu với `SHIFT_MAX_AGE` (chỉ ép về mặc định với PATIENT). Nếu `shift` là giá trị lạ (vd. \"x\"), `_max_age` ném `KeyError` ở mọi request sau đó. `get_current_user` bắt `Exception` rộng và rơi về nhánh fail-open: lấy `db.get(User, user_id)` mà bỏ qua toàn bộ kiểm tra: thời hạn tuyệt đối `iat`, `user.is_active` và `session_version` (`sv`). Hậu quả: phiên không bao giờ hết hạn; tài khoản bị khóa, hoặc bị `revoke_sessions` (đổi mật khẩu/reset, R-18), vẫn truy cập được. Ngoài ra, thời hạn phiên 12h/24h do client tự chọn mà không gắn với ca thực tế."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/common/auth.py"
+                },
+                "region": {
+                  "startLine": 112
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

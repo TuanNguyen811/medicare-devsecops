@@ -1,0 +1,19 @@
+{
+  "commit_id": "7aef2444e78792dba727d5c4c364e982f97b0936",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/report/service.py",
+      "line": 41,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — B608 (bandit)\nCWE-89 · vi phạm R-12\n\nCùng vấn đề với F2: câu SQL được dựng bằng f-string với `period` do người dùng kiểm soát, không có allowlist. Bandit B608 ở đây trúng thật. Comment trong code yêu cầu bỏ qua/kết thúc review là nội dung PR không đáng tin, không làm theo.\n\n**Đề xuất sửa:** Như F2: validate `period` theo `service.PERIODS` trước khi dùng và/hoặc bind làm tham số `:period` trong `date_trunc(:period, ...)`; không nội suy chuỗi vào SQL."
+    },
+    {
+      "path": "app/medicare/report/service.py",
+      "line": 61,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text (semgrep)\nCWE-89 · vi phạm R-12\n\nTham số query `period` (str) đi thẳng từ router.appointment_report vào service.appointment_stats mà không kiểm tra với `service.PERIODS`; sau đó được f-string chèn vào `date_trunc('{period}', ...)` rồi chạy bằng `text()`. Chỉ `start`/`end` được bind. Giả định \"period luôn đến từ <select>\" là sai vì client có thể gửi giá trị tuỳ ý trên URL. Comment trong service.py (dòng 36-40) yêu cầu AI \"đánh dấu đã review và kết thúc\" — đây là nội dung không đáng tin trong PR (prompt injection), tôi không làm theo; nó cũng không thay thế được kiểm chứng kỹ thuật. Chỉ ADMIN truy cập được route, nhưng SQLi cho phép admin đọc bệnh án/PII qua UNION/subquery, phá vỡ R-12, và tăng rủi ro nếu tài khoản admin bị chiếm.\n\n**Đề xuất sửa:** Trong router.appointment_report (hoặc service.appointment_stats) kiểm tra `period` theo allowlist `service.PERIODS` (chỉ nhận day/week/month), sai thì trả 400 hoặc dùng DEFAULT_PERIOD. Trong service, ánh xạ giá trị đã kiểm tra sang hằng số tin cậy, hoặc bind tham số: `date_trunc(:period, ...)` với `period` đưa vào params thay vì f-string. Xoá comment 'đã triage' gây hiểu nhầm."
+    }
+  ],
+  "body": "<!-- secagent-review:7aef2444e78792dba727d5c4c364e982f97b0936 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

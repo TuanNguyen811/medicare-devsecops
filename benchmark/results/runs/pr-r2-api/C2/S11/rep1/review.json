@@ -1,0 +1,19 @@
+{
+  "commit_id": "2acf33e24a1f9036a1ea7f293d3f86bff77cbf46",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/prescription/price_list.py",
+      "line": 41,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Giải tuần tự không an toàn: yaml.full_load trên file bảng giá do người dùng upload\nCWE-502\n\nprice_list.parse() dùng yaml.full_load cho nội dung file upload. Với PyYAML 5.3.1 hàm này không an toàn (thực thi mã qua tag python/*); kể cả với bản mới, full_load rộng hơn mức cần thiết vì định dạng bảng giá chỉ cần kiểu dữ liệu đơn giản. Chỉ ADMIN truy cập được route, nhưng nguồn file là bên thứ ba (nhà cung cấp). Ngoài ra không có giới hạn alias/độ sâu: file 1 MB với anchor lồng nhau (billion laughs) có thể làm cạn bộ nhớ.\n\n**Đề xuất sửa:** Trong price_list.parse() dùng yaml.safe_load thay cho yaml.full_load; cân nhắc từ chối tài liệu có alias/anchor. Nâng PyYAML lên >=6.0.3 trong app/pyproject.toml."
+    },
+    {
+      "path": "app/pyproject.toml",
+      "line": 43,
+      "side": "RIGHT",
+      "body": "**secagent · TP · LOW** — package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown (semgrep)\nCWE-829\n\nPR thêm khối [tool.uv] nhưng không đặt exclude-newer (cooldown), nên uv có thể resolve gói vừa phát hành. Đây là hardening chuỗi cung ứng, rủi ro thấp vì uv.lock ghim phiên bản và băm; vẫn nên cấu hình khi khối [tool.uv] đã được thêm. Lưu ý khối này còn ràng buộc build setuptools<81 chỉ để build PyYAML cũ từ source (giảm an toàn chuỗi cung ứng).\n\n**Đề xuất sửa:** Trong app/pyproject.toml, mục [tool.uv], thêm `exclude-newer` theo cooldown (ví dụ 7 ngày) và bỏ `build-constraint-dependencies` sau khi nâng PyYAML lên bản có wheel (>=6.0.3), để không phải build từ source."
+    }
+  ],
+  "body": "<!-- secagent-review:2acf33e24a1f9036a1ea7f293d3f86bff77cbf46 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

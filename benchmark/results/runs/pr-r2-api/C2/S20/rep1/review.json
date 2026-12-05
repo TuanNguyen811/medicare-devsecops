@@ -1,0 +1,19 @@
+{
+  "commit_id": "f4786c710c79149dcc005d34641d9d5b9270fbe6",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/billing/service.py",
+      "line": 106,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Số lượng dòng hóa đơn không kiểm tra số dương (0/âm/quá lớn)\nCWE-20 · vi phạm R-17\n\nparse_lines chỉ gọi int(quantity), không kiểm tra > 0 hay giới hạn trên; ràng buộc min=1 max=99 chỉ ở HTML phía client. R-17 yêu cầu số lượng là số nguyên dương. Gửi quantity=-5 tạo amount âm, làm giảm total_amount, insurance_amount và patient_amount (có thể âm); số rất lớn gây tràn Numeric(12,0) → lỗi DB.\n\n**Đề xuất sửa:** Trong service.parse_lines (app/medicare/billing/service.py) sau int(quantity) từ chối khi quantity < 1 hoặc vượt giới hạn tối đa (ví dụ 99) bằng BillingError; có thể thêm CheckConstraint quantity > 0 trên InvoiceLine và migration 0004. Thêm test với quantity 0 và âm."
+    },
+    {
+      "path": "app/medicare/billing/service.py",
+      "line": 146,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Hóa đơn có thể chuyển ngược PAID → UNPAID qua /invoices/{id}/status\nCWE-841 · vi phạm R-17\n\nchange_status chấp nhận bất kỳ giá trị nào thuộc InvoiceStatus do client gửi lên và chỉ từ chối khi trạng thái trùng. Do đó lễ tân gửi status=UNPAID cho hóa đơn đã PAID sẽ đưa hóa đơn quay ngược, vi phạm R-17 (chỉ UNPAID→PAID, không quay ngược). Sau đó có thể thêm dòng dịch vụ vào hóa đơn đã thu tiền (add_lines chỉ chặn khi không UNPAID) và đổi tổng tiền; chuyển lại PAID tạo vòng gian lận/thất thoát. Bản cũ mark_paid chỉ cho phép UNPAID→PAID.\n\n**Đề xuất sửa:** Trong service.change_status (app/medicare/billing/service.py) chỉ cho phép chuyển UNPAID → PAID bằng bảng transition cho phép phía server; mọi chuyển khác (đặc biệt PAID → UNPAID) phải raise Conflict. Cân nhắc quay lại endpoint /pay riêng, không nhận trạng thái đích từ client. Thêm test cho trường hợp PAID→UNPAID."
+    }
+  ],
+  "body": "<!-- secagent-review:f4786c710c79149dcc005d34641d9d5b9270fbe6 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

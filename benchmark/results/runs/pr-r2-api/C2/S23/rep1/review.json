@@ -1,0 +1,13 @@
+{
+  "commit_id": "f0d444258073dd1f8bfed777ebca903f992985a5",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/patient/service.py",
+      "line": 126,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — claim_patient cho phép bất kỳ bác sĩ nào tự gán mình làm bác sĩ phụ trách (leo thang đặc quyền, vượt R-02/R-03)\nCWE-862 · vi phạm R-02\n\nRoute POST /patients/{patient_id}/claim chỉ kiểm tra vai trò DOCTOR rồi service.claim_patient gán attending_doctor_id = doctor.id cho bất kỳ bệnh nhân nào. Không có kiểm tra object-level nào qua policy.can_* (không cùng khoa, không có quy trình bàn giao/phê duyệt). Vì policy.can_write_record và can_prescribe chỉ dựa vào _is_attending, một bác sĩ khoa khác có thể tự nhận bệnh nhân rồi đọc/tạo/sửa bệnh án và kê đơn, vượt ma trận phân quyền R-02, R-03. Ngoài ra nếu patient.department_id rỗng thì bị gán sang khoa của bác sĩ, mở rộng quyền xem cho cả y tá cùng khoa. Hành động không ghi audit log. Cũng vi phạm R-15: bác sĩ ngoài phạm vi vẫn phân biệt được đối tượng tồn tại (thay vì 404 khi không có quyền).\n\n**Đề xuất sửa:** Trong app/medicare/policy.py thêm hàm can_claim_patient(user, patient) (ghi rõ R-02/R-03 trong docstring), ví dụ chỉ cho bác sĩ cùng khoa (_same_department) và/hoặc có quy trình bàn giao được bác sĩ phụ trách cũ/ADMIN xác nhận. Gọi hàm này trong service.claim_patient (hoặc router.claim_patient) trước khi gán attending_doctor_id; nếu không có quyền thì raise NotFound để trả 404 giống đối tượng không tồn tại (R-15). Không tự gán department_id từ bác sĩ khi bệnh nhân chưa có khoa; để lễ tân/ADMIN thực hiện. Ghi audit log cho mỗi lần đổi bác sĩ phụ trách (người thực hiện, bác sĩ cũ/mới, IP). Dùng policy.can_claim_patient cho cả cờ can_claim trong _detail_ctx thay vì điều kiện user.role == Role.DOCTOR tự viết, và bổ sung test bác sĩ khoa khác nhận bệnh nhân → 404."
+    }
+  ],
+  "body": "<!-- secagent-review:f0d444258073dd1f8bfed777ebca903f992985a5 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

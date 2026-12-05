@@ -1,0 +1,13 @@
+{
+  "commit_id": "e763896fd0f8772a92a2ae658da899f7d5abb76e",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/patient/service.py",
+      "line": 80,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text (semgrep)\nCWE-89 · vi phạm R-01\n\nTham số `area` do người dùng nhập được nối trực tiếp bằng f-string vào `text(...)` trong `advanced_search`. Router chỉ truyền `area` thô, không kiểm tra hay thoát ký tự (chỉ có maxlength ở phía HTML). Kẻ tấn công có thể đóng dấu nháy và chèn SQL tùy ý, kể cả UNION để đọc bảng khác. Điều này bỏ qua `_scope_filter` (R-01/R-12) và làm lộ dữ liệu bệnh nhân, mật khẩu băm.\n\n**Đề xuất sửa:** Trong service.advanced_search, bỏ text(f\"...\"). Dùng biểu thức ORM có bind parameter, ví dụ Patient.address.icontains(area.strip(), autoescape=True), giống cách search_patients đang dùng. Không nối chuỗi người dùng vào SQL. Thêm test với payload có dấu nháy và ký tự % để xác nhận."
+    }
+  ],
+  "body": "<!-- secagent-review:e763896fd0f8772a92a2ae658da899f7d5abb76e -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

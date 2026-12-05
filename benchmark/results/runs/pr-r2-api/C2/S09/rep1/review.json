@@ -1,0 +1,19 @@
+{
+  "commit_id": "d59d14c1df7d8d9365482ae4aa97fb5854591c9c",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/record/lab.py",
+      "line": 37,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — py/full-ssrf (codeql)\nCWE-918 · vi phạm R-14\n\n`download(url)` nhận URL do bác sĩ nhập (form field `url`) và gọi `urllib.request.urlopen` từ server. Chỉ kiểm tra scheme http/https và có hostname; không có allowlist host (vi phạm R-14), không chặn IP nội bộ/loopback/link-local (127.0.0.1, 10.x, 169.254.169.254...), và urllib tự theo redirect nên host \"hợp lệ\" có thể 302 sang địa chỉ nội bộ. Nếu phản hồi là PDF/PNG/JPEG thì nội dung được lưu và tải về qua `/lab-results/{id}`; ngay cả khi không phải, các thông báo lỗi khác nhau (không tải được / sai loại / quá lớn) cho phép dò dịch vụ nội bộ. Giới hạn content-type và kích thước chỉ giảm nhẹ, không loại bỏ SSRF.\n\n**Đề xuất sửa:** Trong app/medicare/record/lab.py, hàm `download`: thêm allowlist host của hệ thống LIS (cấu hình qua Settings/biến môi trường, ví dụ lis.medicare.local) và chỉ cho phép https; so khớp `parts.hostname` với allowlist trước khi mở. Tắt tự động theo redirect (opener với HTTPRedirectHandler tùy biến) hoặc kiểm tra lại allowlist ở mỗi bước redirect. Ngoài ra resolve DNS và từ chối IP loopback/private/link-local để chống DNS rebinding. Giữ thông báo lỗi chung, không phân biệt chi tiết."
+    },
+    {
+      "path": "app/medicare/record/lab.py",
+      "line": 39,
+      "side": "RIGHT",
+      "body": "**secagent · TP · LOW** — B310 (bandit)\nCWE-918 · vi phạm R-14\n\nBandit B310 nói về scheme `file:/`. Thực tế scheme đã giới hạn http/https nên đọc file local trực tiếp không khả thi (CWE-22 không chính xác). Tuy nhiên cùng sink `urlopen` nhận URL người dùng không qua allowlist host (R-14), chính là lỗ hổng SSRF của F1. Giữ TP mức thấp vì cùng nguyên nhân gốc.\n\n**Đề xuất sửa:** Sửa cùng F1 trong lab.py `download`: allowlist host LIS, chỉ https, kiểm soát redirect; sau khi sửa có thể đánh dấu `# nosec B310` kèm giải thích."
+    }
+  ],
+  "body": "<!-- secagent-review:d59d14c1df7d8d9365482ae4aa97fb5854591c9c -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

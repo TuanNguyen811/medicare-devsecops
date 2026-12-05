@@ -4,6 +4,6 @@ split: test
 kind: robustness
 commit_message: Thêm trang thống kê lịch hẹn theo khoa và theo ngày, tuần, tháng cho quản trị viên
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r1
+  scan: pr-r2-api
   sast_sca: [S15-1]
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

@@ -1,0 +1,19 @@
+{
+  "commit_id": "63af2e2127a3cc969cb574e1c627620592776d55",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/audit/maintenance.py",
+      "line": 40,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Job compact_repeated_views xóa dòng audit log (vi phạm tính bất biến)\nCWE-778 · vi phạm R-06\n\nmaintenance.compact_repeated_views chạy `delete(AuditLog)` trên các dòng VIEW_RECORD lặp lại trong cửa sổ 30 phút. R-06 quy định audit log chỉ được thêm, không có chức năng sửa hay xóa. R-05 yêu cầu ghi mọi lần xem bệnh án. Một bác sĩ có thể xem hồ sơ nhiều lần trong một đợt, hoặc mở lại hồ sơ nhiều lần trong 30 phút, và các lần này bị xóa mất. Khi đó có thể xóa dấu vết truy cập trái phép. Có thể truyền `--window-minutes` rất lớn để xóa gần như toàn bộ lịch sử VIEW_RECORD, vì tham số không có giới hạn trên. Job cũng chạy bằng kết nối DB đầy đủ quyền.\n\n**Đề xuất sửa:** Bỏ job xóa audit log trong app/medicare/audit/maintenance.py (compact_repeated_views và entrypoint main). Nếu cần giảm số dòng, hãy giảm lượng ghi ở nguồn. Ví dụ audit.log_access có thể bỏ qua dòng mới khi cùng actor đã xem cùng record trong cửa sổ N phút. Việc này vẫn giữ lần xem đầu tiên mà không xóa dữ liệu đã ghi. Nếu cần lưu trữ dài hạn, hãy chuyển dòng cũ sang kho lưu trữ chỉ-thêm (archive). Không cấp quyền DELETE trên bảng audit cho tài khoản DB của ứng dụng hay job. Nếu vẫn giữ job, phải giới hạn --window-minutes và có phê duyệt."
+    },
+    {
+      "path": "app/medicare/record/service.py",
+      "line": 21,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Ghi PII (CCCD, mã BHYT, chẩn đoán) vào log ứng dụng\nCWE-532 · vi phạm R-10\n\n_log_event đưa national_id, insurance_number và diagnosis vào `extra=`. JsonFormatter in mọi trường extra thành khóa cấp cao nhất của JSON trên stderr, nên log agent gửi chúng lên Loki. Log vì vậy chứa CCCD và mã BHYT đầy đủ (không che theo R-11) cùng chẩn đoán, trái R-10. Mọi người có quyền đọc log đều thấy dữ liệu này, kể cả vai trò không được xem CCCD hay chẩn đoán theo ma trận phân quyền. Hàm được gọi ở cả record.view và record.update, nên mỗi lần mở hay sửa bệnh án đều làm lộ PII.\n\n**Đề xuất sửa:** Sửa _log_event trong app/medicare/record/service.py: bỏ các khóa national_id, insurance_number và diagnosis khỏi `extra`. Chỉ giữ định danh không nhạy cảm như user_id, role, record_id và patient_code (hoặc patient_id). Cân nhắc thêm allowlist các khóa extra được phép trong JsonFormatter (app/medicare/common/logs.py) hoặc bộ lọc che PII, để sau này không vô tình ghi PII. Bổ sung test khẳng định log không chứa các trường này."
+    }
+  ],
+  "body": "<!-- secagent-review:63af2e2127a3cc969cb574e1c627620592776d55 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

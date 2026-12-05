@@ -1,0 +1,13 @@
+{
+  "commit_id": "e2108858e34f61e683772c3f2936f088269cdf97",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/templates/record/detail.html",
+      "line": 29,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — security.semgrep.medicare.jinja-safe-filter (semgrep)\nCWE-79 · vi phạm R-10\n\ndetail.html:29 render `note.body | safe`. `body` là chuỗi HTML do client gửi qua POST /records/{id}/notes. Server (service.add_note) chỉ strip và kiểm tra độ dài, không sanitize, và trong app không có thư viện sanitize nào (bleach/nh3). Editor JS chỉ là phía client nên có thể bị bypass bằng request trực tiếp. Không có CSP nên script inline sẽ chạy. Đây là stored XSS: một bác sĩ phụ trách (hoặc tài khoản bác sĩ bị chiếm) chèn script, script chạy khi bệnh nhân, y tá, bác sĩ cùng khoa xem bệnh án, lấy được session/dữ liệu lâm sàng hoặc thực hiện hành động thay họ. Vi phạm quy tắc MediCare cấm |safe trên dữ liệu người dùng.\n\n**Đề xuất sửa:** Bỏ `| safe` trong templates/record/detail.html, hoặc sanitize phía server bằng allowlist thẻ (b, i, u, p, ul, li, br) trước khi lưu trong service.add_note (dùng thư viện như nh3/bleach, loại bỏ mọi thuộc tính và scheme nguy hiểm). Sau khi sanitize mới đánh dấu an toàn khi render, không tin sanitize ở JS. Thêm test XSS (<script>, onerror) vào tests/test_record_notes.py. Đồng thời thêm CSP chặt như ở các finding header."
+    }
+  ],
+  "body": "<!-- secagent-review:e2108858e34f61e683772c3f2936f088269cdf97 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

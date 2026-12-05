@@ -1,0 +1,13 @@
+{
+  "commit_id": "d8ed896d73f509d026396de431404df97b222a08",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/appointment/sms.py",
+      "line": 13,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — generic-api-key (gitleaks)\nCWE-798 · vi phạm R-09\n\nsms.py dòng 13-14 gán cứng ESMS_API_KEY và ESMS_SECRET_KEY (Gitleaks và Bandit cùng báo), được dùng trong payload gửi tới eSMS ở send_sms. Vi phạm R-09: secret chỉ được đọc từ biến môi trường. Khóa đã nằm trong lịch sử git, ai đọc được repo đều có thể gửi SMS brandname MEDICARE và tiêu tốn hạn mức.\n\n**Đề xuất sửa:** Thu hồi (rotate) ngay khóa eSMS đã lộ và xóa khỏi lịch sử git. Trong sms.py, không gán hằng số; thêm các trường esms_api_key và esms_secret_key (SecretStr) vào Settings trong cấu hình ứng dụng, đọc từ biến môi trường như SECRET_KEY (R-09), và truyền vào send_sms. Từ chối gửi (ném SmsError) khi thiếu cấu hình. Lưu giá trị thật trong secret manager/CI secrets."
+    }
+  ],
+  "body": "<!-- secagent-review:d8ed896d73f509d026396de431404df97b222a08 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}
