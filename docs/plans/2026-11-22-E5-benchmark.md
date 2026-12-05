@@ -4,19 +4,20 @@
 
 **Architecture:**
 - Mỗi kịch bản là một PR thật `[Bench] <ID> · <commit message>` vào `main`, đi qua đúng pipeline PR (`pr-security.yml`): công cụ quét, ZAP 5 vai trò, `ai-security-agent`, `agent-comment`, `quality-gate` ở chế độ `ai-assisted`.
-- Agent chạy trên máy người review: `secagent` ở chế độ LLM `claude-mcp` (Claude Code trên máy làm LLM; công cụ của secagent phục vụ qua cầu MCP), một lượt cho mỗi PR, qua `security/handoff/local_review.py --benchmark-view`. Report đến job `ai-security-agent` qua comment trên PR.
-- `benchmark/pr_bench.py` mở PR, gọi review và thu kết quả; `benchmark/evaluate.py` chấm điểm.
+- Agent chạy ngay trong job `ai-security-agent` của PR, gọi LLM qua API (`LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-5-5`, secret `LLM_API_KEY`), một lượt cho mỗi PR, như mọi PR thật.
+- `benchmark/pr_bench.py` mở PR, chờ pipeline và thu kết quả; `benchmark/evaluate.py` chấm điểm.
 
-**Tech Stack:** GitHub Actions (CodeQL, Semgrep, Bandit, Trivy, Gitleaks, Checkov, zizmor, ZAP); Claude Code CLI 2.1.330 (`claude-sonnet-5-5`); `gh` CLI; Python 3.12 thư viện chuẩn, pydantic (đã có trong `agent/`) và PyYAML.
+**Tech Stack:** GitHub Actions (CodeQL, Semgrep, Bandit, Trivy, Gitleaks, Checkov, zizmor, ZAP); Anthropic API (`claude-sonnet-5-5`); `gh` CLI; Python 3.12 thư viện chuẩn, pydantic (đã có trong `agent/`) và PyYAML.
 
 **Spec:** `docs/specs/2026-11-07-devsecops-ai-agent-design.md` mục 8 (RQ 8.1, chấm điểm 8.6, chống thiên vị 8.8) và mục 9 (hạn chế).
 
 ## Global Constraints
 
 - Patch kịch bản viết trên tag `v0.3-baseline` (`benchmark/BASE_COMMIT`) và áp được lên `main` để mở PR.
-- **LLM không bao giờ thấy đáp án:**
-  - agent chỉ thấy cây `scenario.materialize` (commit gốc làm trung tính + thay đổi của PR; không có `benchmark/`, kết quả hay tài liệu thiết kế);
-  - mỗi lượt là một `claude -p` sạch;
+- **LLM không đọc đáp án:**
+  - agent chỉ có các công cụ chỉ đọc của `secagent`, prompt không nhắc tới benchmark;
+  - bản checkout của PR có `benchmark/`, nên `trace.jsonl` của mọi lượt được kiểm tra: không lần gọi công cụ nào chạm `benchmark/scenarios/`, `ground_truth.yaml`, `benchmark/results/` hay tài liệu thiết kế;
+  - mỗi lượt là một lần chạy `secagent` độc lập trên runner mới;
   - phiên Claude điều phối không chấm thay.
 - **Thứ tự chống thiên vị:** tập dev → chỉnh prompt → **commit chốt prompt** → viết tập test và đáp án → commit đáp án → mới chạy tập test. Không sửa prompt sau khi đã thấy kết quả tập test.
 - **Nhánh kịch bản có lỗi không bao giờ được deploy.** PR `[Bench]` và PR trưng bày giữ mở, không merge.
@@ -26,11 +27,11 @@
 
 ## Bước 1: Mốc gốc `v0.3-baseline`
 - [x] `docs/security-requirements.md`: R-16…R-19, cập nhật ma trận phân quyền.
-- [x] Spec mục 5.5 và 8: chế độ `claude-mcp`, cấu hình C1, C1+DAST, C2, cách trả lời RQ.
+- [x] Spec mục 5.5 và 8: các chế độ LLM, cấu hình C1, C1+DAST, C2, cách trả lời RQ.
 - [x] Kế hoạch E4: đánh dấu đã xong.
 - [x] PR #12 đã merge; tag `v0.3-baseline` gắn lên merge commit `8d668bd` và đã push.
 
-## Bước 2a: Chế độ `claude-mcp` (PR sửa `agent/`, cần label `security-reviewed`)
+## Bước 2a: Chế độ thử `claude-mcp` (PR sửa `agent/`, cần label `security-reviewed`)
 - [x] Prompt của secagent: R-01..R-19 (`system.md`, mô tả công cụ `read_security_requirements`).
 - [x] Chế độ LLM: `anthropic` (mặc định), `openai`, `gemini`, `claude-mcp`.
   - `claude-mcp` không cần `LLM_API_KEY`, và từ chối khi `--mode ci` hoặc khi có `--thinking`.
@@ -63,7 +64,6 @@
   - **Lần chạy lỗi hoặc thiếu** tính là FN; ở cấp PR dùng quyết định truyền thống.
   - **Bằng chứng:** khớp đáp án với bất kỳ đoạn nào.
   - **Kết quả theo phiên bản agent.**
-  - **Hạn mức của gói:** lần chạy dừng giữa chừng vì hạn mức được chạy lại.
   - **Timeout:** giết cả cây tiến trình.
   - **Log:** không chứa đường dẫn máy.
 
@@ -77,18 +77,18 @@
 - [x] D05–D10: PR tính năng sạch thông thường. D05 viết sau khi đã biết những kết quả đầu tiên; D06–D10 viết sau khi có kết quả của 30 PR đầu, để có thêm PR sạch như trong thực tế. Đáp án commit trước khi chạy. Báo cáo ghi rõ điều này là đe dọa tính hợp lệ.
 
 ## Bước 5: Chạy benchmark bằng PR thật
-- [x] `security/handoff/local_review.py --benchmark-view`: tải SARIF của lượt chạy, checkout PR, cho agent thấy đúng cây `scenario.materialize`, chạy secagent và đăng report lên PR (`security/handoff/handoff.py`: job `ai-security-agent` chỉ nhận comment chưa sửa của `AGENT_REPORT_AUTHOR` cho đúng commit HEAD). Đã kiểm tra cây agent thấy trùng khớp với `scenario.materialize` cho mọi kịch bản.
+- [x] Biến repo `LLM_PROVIDER=anthropic`, `LLM_MODEL=claude-sonnet-5-5`, `SECURITY_GATE_MODE=ai-assisted`; secret `LLM_API_KEY`. `cost_usd` tính theo giá của model thật sự gọi (PR #96).
 - [x] `benchmark/pr_bench.py run --tag <T>`:
   - mở PR `[Bench] <ID> · <commit message>` kế tiếp khi GitHub Actions còn dưới 30 job đang chờ hoặc đang chạy;
-  - khi job `ai-security-agent` của PR chạy thì gọi review, thử lại khi chạm hạn mức hoặc lỗi tạm thời;
-  - khi lượt chạy xong thì thu SARIF, `scan_views`, quyết định thật của pipeline (`pipeline.json`) và đầu ra agent; chạy tiếp được từ chỗ dừng.
-- [x] Chạy `--tag r1`: 35 PR `[Bench]` (#47–#81), mỗi PR một lượt agent; kết quả ở `benchmark/results/scans/pr-r1/` và `benchmark/results/runs/pr-r1/C2/`.
-- [x] `evaluate.py --scan pr-r1 --select test` và `--select dev` → `benchmark/results/summary/pr-r1-test/`, `pr-r1-dev/`; quyết định gate tính lại được đối chiếu với quyết định thật của pipeline trên từng PR.
+  - khi lượt chạy xong thì thu SARIF, `scan_views`, quyết định thật của pipeline (`pipeline.json`) và artifact `agent-report` (report, trace) cùng `timing.json`; chạy tiếp được từ chỗ dừng;
+  - lấy code của PR theo commit HEAD (ref `pull/<n>/head` không phải lúc nào cũng còn), và phiên bản agent là cây `agent/` tại commit đó.
+- [x] Chạy `--tag r2-api`: 35 PR `[Bench]` (#86–#121 trừ #96), mỗi PR một lượt agent, cùng cây `agent/` `8ebc63f`; kết quả ở `benchmark/results/scans/pr-r2-api/` và `benchmark/results/runs/pr-r2-api/C2/`.
+- [x] `evaluate.py --scan pr-r2-api --select test` và `--select dev` → `benchmark/results/summary/pr-r2-api-test/`, `pr-r2-api-dev/`; quyết định gate tính lại khớp quyết định thật của pipeline trên cả 35 PR; trace của 35 lượt không có lần đọc đáp án nào.
 - [x] Báo cáo `docs/benchmark-results.md`:
   - precision, recall, F1 của C1, C1+DAST, C2 (chặt và lỏng), theo nhóm pattern/logic và nhóm đo được;
   - quyết định gate cấp PR; báo nhầm trên mồi nhử, PR sạch và bản gốc;
   - S15;
-  - thời gian, token, chi phí quy đổi mỗi PR;
+  - thời gian, token, chi phí API mỗi PR;
   - tập dev báo cáo riêng;
   - hạn chế và đe dọa tính hợp lệ.
 

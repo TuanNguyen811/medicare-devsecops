@@ -1,7 +1,7 @@
 # Thiết kế: Quy trình DevSecOps tích hợp AI Security Agent
 
 - **Đề tài:** Xây dựng quy trình DevSecOps tích hợp AI Security Agent hỗ trợ phát hiện, thẩm định và khắc phục lỗ hổng bảo mật
-- **Trạng thái:** đã duyệt; bản hiện hành 2026-11-23. Đây là tài liệu thiết kế duy nhất của dự án.
+- **Trạng thái:** đã duyệt; bản hiện hành 2026-12-05. Đây là tài liệu thiết kế duy nhất của dự án.
 - **Tài liệu liên quan:** vận hành pipeline ở `docs/pipeline.md`; quy tắc nghiệp vụ ở `docs/security-requirements.md`; Agent ở `agent/README.md`; deploy và giám sát ở `deploy/README.md`; kết quả thực nghiệm ở `docs/benchmark-results.md`.
 
 ---
@@ -17,7 +17,7 @@
 **Tiêu chí thành công:**
 
 - **Demo được:** lập trình viên phát triển một tính năng mới chứa lỗ hổng và mở Pull Request. Pipeline và Agent phát hiện lỗ hổng, comment báo cáo kèm cách sửa trên PR, và quality gate chặn merge.
-- **Một PR đi hết luồng:** 6 job quét tĩnh và DAST → Agent (trên CI bằng API key, hoặc report `claude-mcp` do người review chạy trên máy rồi đăng lên PR; không có report thì gate chạy chế độ truyền thống) → comment → gate.
+- **Một PR đi hết luồng:** 6 job quét tĩnh và DAST → Agent (chạy ngay trên CI, gọi LLM qua API; Agent lỗi hoặc không có key thì gate chạy chế độ truyền thống) → comment → gate.
 - **Pipeline PR hoàn tất trong ≤ 15 phút**, kể cả DAST (mục 3.6).
 - **Ops:** `main` được build, ký, gắn SBOM, rồi deploy về cụm Kubernetes trên máy bằng một lệnh; image không có chữ ký hợp lệ bị cụm từ chối. Dashboard Grafana có số liệu, cảnh báo dò mật khẩu bật lên khi chạy script giả lập.
 - **Có số liệu so sánh** giữa DevSecOps truyền thống và DevSecOps tích hợp AI Agent: 35 kịch bản, mỗi kịch bản là một PR thật đi qua đúng pipeline và gate thật; kết quả thô và bảng tổng hợp được commit (mục 8).
@@ -27,7 +27,7 @@
 
 **Những điều cấm** (làm vậy là hỏng dù chạy được):
 
-- Bảng số liệu không ghi rõ chế độ LLM và model. Mọi bảng phải ghi, ví dụ `claude-mcp / claude-sonnet-5-5`.
+- Bảng số liệu không ghi rõ chế độ LLM và model. Mọi bảng phải ghi, ví dụ `anthropic / claude-sonnet-5-5`.
 - Deploy nhánh có lỗ hổng ra nơi truy cập được từ mạng. App, Grafana, Prometheus chỉ mở ở `127.0.0.1` (qua `kubectl port-forward`).
 - Sửa `infra/k8s/` hoặc `infra/terraform/` để phục vụ deploy. Đây là đối tượng quét IaC: cảnh báo trên bản sạch là dữ liệu báo nhầm, và S10 sửa đúng các file này.
 - Làm yếu nguyên tắc fail-safe của gate: agent lỗi → `agent-exit=2` → chế độ `traditional`.
@@ -46,7 +46,7 @@
 | IaC Scan | Checkov (Terraform, K8s, Dockerfile); zizmor cho chính các workflow CI |
 | DAST | OWASP ZAP, mỗi vai trò một lần quét có đăng nhập, chạy trên mỗi PR (mục 4) |
 | AI Agent | Tự xây bằng Python, dùng Function Calling trực tiếp, không dùng framework agent (mục 5) |
-| LLM | Chọn bằng `LLM_PROVIDER`: `anthropic` (Claude, mặc định), `openai`, `gemini` (cần `LLM_API_KEY`), hoặc `claude-mcp` (Claude Code đã đăng nhập trên máy, không cần key, chỉ chạy trên máy). Model cấu hình bằng `LLM_MODEL` |
+| LLM | Gọi qua API, chọn bằng `LLM_PROVIDER`: `anthropic` (Claude, mặc định; repo dùng `claude-sonnet-5-5`), `openai`, `gemini`, key ở secret `LLM_API_KEY`. Model cấu hình bằng `LLM_MODEL`. Thêm `claude-mcp` (Claude Code đã đăng nhập trên máy, không cần key) chỉ để thử và demo trên máy |
 | Chuỗi cung ứng | cosign ký image keyless và gắn SBOM attestation trong `main-ci` (mục 6) |
 | Deploy | Kéo về cụm Kubernetes của Docker Desktop trên máy bằng `deploy/pull-deploy.sh`; Kyverno từ chối image không do `main-ci` trên `main` ký (mục 6) |
 | Giám sát | Prometheus, Grafana, Alertmanager; script giả lập truy cập và tấn công (mục 7) |
@@ -63,7 +63,7 @@
 1. MÁY LẬP TRÌNH VIÊN   pre-commit (Gitleaks, Ruff) → push (GitHub push protection) → mở PR
 2. PR (pr-security.yml) build-test | Semgrep, Bandit, CodeQL | Trivy | Gitleaks | Checkov, zizmor
                         | DAST: ZAP, 5 vai trò
-                        → ai-security-agent (secagent: API key trên CI, hoặc report claude-mcp từ máy)
+                        → ai-security-agent (secagent, LLM qua API trên CI)
                         → agent-comment → quality-gate → review, label → merge
 3. MAIN (main-ci.yml)   full-scan (song song) | build-test → image: Trivy image → SBOM → GHCR
                         → cosign ký + SBOM attestation → staging tạm + smoke test
@@ -72,8 +72,8 @@
                         → (tùy chọn --dast) ZAP quét bản vừa deploy
 5. GIÁM SÁT             /metrics → Prometheus → Grafana; Alertmanager; script giả lập truy cập
                         nightly-sca.yml: quét lại thư viện và image mỗi đêm
-6. BENCHMARK            35 PR thật "[Bench] <ID>" → pr-security.yml (công cụ quét, ZAP, agent claude-mcp
-                        qua handoff, gate ai-assisted) → pr_bench.py thu kết quả → evaluate (C1, C1+DAST, C2)
+6. BENCHMARK            35 PR thật "[Bench] <ID>" → pr-security.yml (công cụ quét, ZAP, agent qua API,
+                        gate ai-assisted) → pr_bench.py thu kết quả → evaluate (C1, C1+DAST, C2)
 ```
 
 ### 1.2 Cấu trúc repo
@@ -92,7 +92,7 @@ medicare-devsecops/
 │   ├── k8s/                # manifest mẫu, CHỈ dùng để quét (deploy dùng overlay ở deploy/local)
 │   └── docker-compose.yml  # chạy thật khi phát triển, staging và DAST: app + postgres
 ├── security/               # cấu hình công cụ quét, gate/ (quality gate), dast/ (ZAP),
-│                           # handoff/ (chuyển report claude-mcp lên PR), tool-versions.env
+│                           # handoff/ (chuyển report của chế độ thử claude-mcp lên PR), tool-versions.env
 ├── deploy/                 # pull-deploy.sh, local/ (overlay), kyverno/, monitoring/, simulate-traffic.py
 ├── benchmark/              # scenarios/ (patch, ground_truth.yaml, scenario.yaml), pr_bench.py, evaluate.py, results/
 ├── docs/                   # security-requirements.md, pipeline.md, benchmark-results.md, spec
@@ -117,7 +117,7 @@ medicare-devsecops/
 | Container registry | GHCR (package public) | Miễn phí |
 | Bản `main` đang chạy | Cụm Kubernetes của Docker Desktop trên máy cá nhân, chỉ mở ở `127.0.0.1` | Miễn phí |
 | Phát triển | Máy cá nhân: Docker Desktop + `docker compose` | Miễn phí |
-| LLM | API của Claude, OpenAI hoặc Gemini (trả theo token); benchmark chạy chế độ `claude-mcp` bằng gói Claude trên máy | Benchmark không tốn tiền API |
+| LLM | API của Claude (mặc định), OpenAI hoặc Gemini, gọi từ job `ai-security-agent` | Trả theo token: khoảng 0,36 USD mỗi PR với Claude Sonnet 5.5 (`docs/benchmark-results.md`, RQ3) |
 
 - **Không dùng self-hosted runner**, vì GitHub khuyến cáo không dùng loại runner này cho repo public: PR từ người ngoài có thể chạy code trên máy của mình. Vì vậy deploy theo kiểu máy tự kéo image về (mục 6).
 - **Tùy chọn sau này:** một VPS giá rẻ chạy bản `main` (bản sạch) để có URL cố định cho nhóm hoặc hội đồng. **Tuyệt đối không triển khai các nhánh kịch bản lỗ hổng lên môi trường public.**
@@ -126,10 +126,10 @@ medicare-devsecops/
 
 | Quyết định | Phương án | Đánh đổi | Chọn |
 |---|---|---|---|
-| LLM cho benchmark | (a) API key; (b) **`claude-mcp`: Claude Code trên máy làm LLM của `secagent`** | (a) tốn tiền API; (b) không tốn tiền, nhưng số liệu gắn với model Claude | **(b)** |
+| Chế độ LLM chính | (a) **API (`anthropic`, Claude Sonnet 5.5), chạy ngay trong job `ai-security-agent`**; (b) `claude-mcp`: Claude Code trên máy làm LLM của `secagent` | (a) tốn tiền API theo token, nhưng chạy tự động trên mọi PR, không phụ thuộc máy của ai; (b) không tốn tiền API, nhưng cần người review chạy trên máy và gate phải tin máy đó | **(a)**; (b) giữ làm chế độ thử và demo trên máy |
 | `claude-mcp` dùng những gì của `secagent` | (a) chỉ dùng đầu vào và đầu ra, để Claude Code tự đọc code; (b) **giữ y nguyên prompt, công cụ, các pha; chỉ thay lớp gọi LLM** | (a) không đo được kiến trúc agent (công cụ AST, Function Calling); (b) phải viết cầu MCP | **(b)** |
 | `claude-mcp` chạy ở đâu | (a) cả trên CI; (b) **chỉ trên máy** | (a) thông tin đăng nhập nằm trên GitHub, và nội dung PR có thể prompt-inject tiến trình mang tài khoản; (b) CI không thêm rủi ro | **(b)** |
-| Ai chạy LLM trong benchmark | (a) phiên Claude Code đang điều phối hoặc subagent của nó; (b) **tiến trình `claude -p` mới cho mỗi lượt** | (a) phiên đó viết kịch bản và đáp án, không tái lập được; (b) sạch, khóa quyền, script chạy lại được | **(b)** |
+| Agent chạy benchmark ở đâu | (a) trên máy, trên một bản checkout đã ẩn đáp án; (b) **trong job `ai-security-agent` của chính PR benchmark, như mọi PR thật** | (a) tách được đáp án khỏi cây agent đọc, nhưng không đo đúng pipeline thật; (b) đo đúng pipeline, thời gian và chi phí thật, nhưng đáp án nằm trong bản checkout nên phải kiểm chứng bằng trace (mục 8.8) | **(b)** |
 | Cách sửa lỗi | (a) Agent sinh bản vá; (b) **Agent mô tả cách sửa bằng lời, lập trình viên tự sửa** | (a) mã do AI sinh cần kiểm chứng riêng, dễ tạo lỗi mới; (b) gate chặn tới khi lỗi được xử lý | **(b)** |
 | Deploy về máy | (a) **script kéo về + Kyverno**; (b) Argo CD + Kyverno; (c) self-hosted runner | (b) nặng hơn ~1 GB, CI phải ghi vào repo; (c) repo public → PR từ fork chạy code trên máy | **(a)** |
 | Giám sát | (a) kube-prometheus-stack; (b) **manifest Prometheus + Grafana + Alertmanager gọn** | (a) ~2 GB RAM, cần Helm | **(b)** |
@@ -206,7 +206,7 @@ Tài liệu này có 2 vai trò: (1) Agent đọc được qua công cụ, (2) l
 - Kích hoạt khi `pull_request` vào `main`.
 - `build-test` (uv sync có cache + pytest) chạy song song và không nằm trên đường găng của Agent.
 - 6 job quét tĩnh chạy song song, mỗi job xuất SARIF và upload bằng `github/codeql-action/upload-sarif` (mỗi công cụ một `category` riêng). Song song với chúng, `dast-zap` (ma trận 5 vai trò) quét app của PR và `dast` gộp kết quả thành `zap.sarif` (mục 4).
-- `ai-security-agent` cần tất cả job quét và `dast` xong. Agent tải SARIF, checkout với `fetch-depth: 0`, rồi chạy `secagent --mode ci`. Với `LLM_PROVIDER=claude-mcp`, job nhận report do người review chạy trên máy (mục 5.5).
+- `ai-security-agent` cần tất cả job quét và `dast` xong. Agent tải SARIF, checkout với `fetch-depth: 0`, rồi chạy `secagent --mode ci`, gọi LLM qua API. Riêng chế độ thử `LLM_PROVIDER=claude-mcp`, job nhận report do người review chạy trên máy (mục 5.5).
 - `agent-comment` đăng báo cáo lên PR. `quality-gate` cần build-test, mọi job quét, `dast` và agent.
 - CodeQL cho Python không cần build (`build-mode: none`, chế độ mặc định của Python).
 - Agent **luôn chạy sau khi tất cả công cụ quét đã xong**, kể cả khi công cụ không phát hiện gì, vì lỗi logic chỉ Agent tìm được.
@@ -252,7 +252,7 @@ Pipeline PR ≤ 15 phút. Đây là đánh đổi tốc độ lấy độ phủ 
 | Các job quét và DAST (song song) | khoảng 6–8 phút |
 | Agent | khoảng 3–6 phút |
 
-Thời gian thực đo trên PR #64: 381 giây cho cả lượt chạy, trong đó mỗi vai trò DAST khoảng 3,5 phút, các job quét tĩnh 0,5–1 phút. Bật cache `uv`. Cache Trivy DB theo khóa **ngày** để làm mới mỗi ngày, còn job quét đêm luôn tải DB mới nhất. Thời gian của Agent được đo và đưa vào RQ3.
+Thời gian thực đo trên PR #86: đường găng khoảng 317 giây (5,3 phút), trong đó mỗi vai trò DAST khoảng 3,5 phút, các job quét tĩnh 0,5–1 phút, job `ai-security-agent` khoảng 70 giây. Bật cache `uv`. Cache Trivy DB theo khóa **ngày** để làm mới mỗi ngày, còn job quét đêm luôn tải DB mới nhất. Thời gian của Agent được đo và đưa vào RQ3.
 
 **Nguyên tắc:** tối ưu cho demo không được thay đổi Agent. Benchmark chạy qua đúng pipeline PR, thời gian báo cáo đúng như đo được.
 
@@ -344,22 +344,22 @@ Agent dùng mô hình **review một lượt**: chỉ có một phiên Agent duy
 
 - `--mode ci | cli | benchmark`. Chế độ `cli` hiển thị trực tiếp từng bước suy luận và từng lần gọi công cụ, dùng khi demo.
 - Cờ tùy chọn: `--strategy single-shot` (không dùng công cụ đọc code), `--no-requirements`, `--no-ast-tools`, `--model <name>`, `--time-budget-s`.
-- Biến môi trường: `LLM_PROVIDER` (mặc định `anthropic`), `LLM_API_KEY` (không cần với `claude-mcp`), `LLM_MODEL`, `LLM_BASE_URL` (mặc định theo nhà cung cấp), `LLM_TEMPERATURE`.
+- Biến môi trường: `LLM_PROVIDER` (mặc định `anthropic`), `LLM_API_KEY` (không cần với chế độ thử `claude-mcp`), `LLM_MODEL`, `LLM_BASE_URL` (mặc định theo nhà cung cấp), `LLM_TEMPERATURE`.
 - `--thinking`: dùng chế độ suy luận của mô hình (chậm hơn, có thể chính xác hơn). Claude là extended thinking, OpenAI/Gemini là `reasoning_effort`.
 - `temperature = 0` khi nhà cung cấp hỗ trợ. Thử lại với thời gian chờ tăng dần (3 lần), timeout cho mỗi lần gọi, ngân sách token cho mỗi lần chạy.
 
-### 5.5 Chế độ LLM và `claude-mcp`
+### 5.5 Chế độ LLM
 
-**Bốn chế độ** dùng chung toàn bộ code của `secagent` (prompt, công cụ, các pha, báo cáo); chỉ lớp gọi LLM (`secagent/llm/`) khác nhau. Gate chỉ đọc `report.json`, nên đổi chế độ không làm đổi cách gate xử lý.
+**Bốn chế độ** dùng chung toàn bộ code của `secagent` (prompt, công cụ, các pha, báo cáo); chỉ lớp gọi LLM (`secagent/llm/`) khác nhau. Gate chỉ đọc `report.json`, nên đổi chế độ không làm đổi cách gate xử lý. Chế độ chính là gọi LLM qua API ngay trên CI (`anthropic`, `claude-sonnet-5-5`); benchmark (mục 8) chạy chế độ này. `claude-mcp` chỉ để thử và demo Agent trên máy, không dùng khi triển khai thật.
 
 | `LLM_PROVIDER` | LLM | Cần | Chạy ở |
 |---|---|---|---|
 | `anthropic` (mặc định) | Claude qua API | `LLM_API_KEY` | CI và máy |
 | `openai` | OpenAI qua API | `LLM_API_KEY` | CI và máy |
 | `gemini` | Gemini qua API (endpoint tương thích OpenAI) | `LLM_API_KEY` | CI và máy |
-| `claude-mcp` | Claude Code đã đăng nhập trên máy, model mặc định `claude-sonnet-5-5` | không cần key | **chỉ máy**; từ chối khi `--mode ci` |
+| `claude-mcp` (thử, demo) | Claude Code đã đăng nhập trên máy, model mặc định `claude-sonnet-5-5` | không cần key | **chỉ máy**; từ chối khi `--mode ci` |
 
-**Kiến trúc `claude-mcp`:**
+**Kiến trúc chế độ thử `claude-mcp`:**
 
 ```
 secagent (y nguyên): pha 0 (SARIF, diff, che secret) → review theo lô cluster → kiểm độ phủ
@@ -382,9 +382,9 @@ secagent (y nguyên): pha 0 (SARIF, diff, che secret) → review theo lô cluste
 - **`meta`:** lấy từ đầu ra stream-json: model thật, số lượt gọi, token vào và ra, thời gian, chi phí quy đổi theo bảng giá API. `report.md` ghi chế độ và model ở chân báo cáo.
 - **Cấu hình:** cờ cách ly và cách gọi nằm ở `agent/src/secagent/llm/claude_mcp.py`. Số lượt (`--max-turns`) bằng giới hạn bước của phiên review; timeout là phần còn lại của ngân sách thời gian (`--time-budget-s`). CLI `claude` trên máy là bản đi kèm extension VS Code (`claude.exe`) hoặc cài bằng `npm install -g @anthropic-ai/claude-code`; đường dẫn đặt qua `CLAUDE_BIN`.
 
-**Trên CI:** job `ai-security-agent` chạy `secagent` bằng `LLM_API_KEY` với `anthropic`, `openai` hoặc `gemini`. GitHub không giữ thông tin đăng nhập Claude nào. Chưa có key thì Agent thoát mã 2 và gate dùng chế độ `traditional`.
+**Trên CI:** job `ai-security-agent` chạy `secagent` bằng `LLM_API_KEY` với `anthropic`, `openai` hoặc `gemini`. GitHub không giữ thông tin đăng nhập Claude Code nào. Chưa có key, key sai hoặc bị vô hiệu thì Agent thoát mã 2 và gate dùng chế độ `traditional`.
 
-**Chuyển report `claude-mcp` vào pipeline (`security/handoff/`):** với biến repo `LLM_PROVIDER=claude-mcp`, job `ai-security-agent` không gọi LLM mà chờ tối đa 15 phút report do người review chạy trên máy (`local_review.py --pr <số PR>`) và đăng lên PR thành comment (`handoff.py`). Job chỉ nhận comment của tài khoản `AGENT_REPORT_AUTHOR` (tài khoản người, không phải bot), chưa từng bị sửa, ghi đúng commit HEAD và có `report.json` hợp lệ; bộ kiểm tra lấy từ nhánh gốc, không từ PR. Khi chính người đó mở PR, chế độ này không phải lớp kiểm soát độc lập (mục 9).
+**Chuyển report của chế độ thử vào pipeline (`security/handoff/`):** với biến repo `LLM_PROVIDER=claude-mcp`, job `ai-security-agent` không gọi LLM mà chờ tối đa 15 phút report do người review chạy trên máy (`local_review.py --pr <số PR>`) và đăng lên PR thành comment (`handoff.py`). Job chỉ nhận comment của tài khoản `AGENT_REPORT_AUTHOR` (tài khoản người, không phải bot), chưa từng bị sửa, ghi đúng commit HEAD và có `report.json` hợp lệ; bộ kiểm tra lấy từ nhánh gốc, không từ PR. Khi chính người đó mở PR, chế độ này không phải lớp kiểm soát độc lập (mục 9).
 
 ### 5.6 Xử lý lỗi
 
@@ -506,7 +506,7 @@ Mỗi luật có `annotations.description` ngắn bằng tiếng Việt. Cảnh 
 
 - **RQ1** (giảm báo nhầm mà không loại nhầm lỗi thật): so sánh C1+DAST với C2 trên mồi nhử, PR sạch, bản gốc và các finding sai.
 - **RQ2** (bắt thêm lỗi): số lỗi công cụ quét bỏ sót mà C2 tìm được.
-- **RQ3** (chi phí): thời gian, token đo thật, và tiền quy đổi mỗi PR. Tiền quy đổi theo bảng giá API của Claude, tức đúng số tiền nếu chạy chế độ `anthropic` bằng key. Chi phí là con số Claude Code tự báo, vì chạy bằng gói thuê bao.
+- **RQ3** (chi phí): thời gian, token đo thật, và tiền API mỗi PR, tính theo bảng giá của model thật sự được gọi (`MODEL_PRICES` trong `agent/src/secagent/config.py`).
 - **Phụ:** S15 (prompt injection); quyết định gate do `evaluate.py` tính lại so với quyết định thật của pipeline trên từng PR.
 
 ### 8.2 Mốc gốc
@@ -565,7 +565,7 @@ Các kịch bản có lỗ hổng, mỗi kịch bản là một tính năng nghe
 
 ### 8.4 Cấu hình
 
-Cấu hình có AI chạy `secagent` ở chế độ `claude-mcp` (mục 5.5), model `claude-sonnet-5-5`, qua Claude Code trên máy người review, không bao giờ trên CI. Chế độ và model được ghi vào `meta` của từng lượt.
+Cấu hình có AI chạy `secagent` ngay trong job `ai-security-agent` của PR, gọi LLM qua API: `LLM_PROVIDER=anthropic`, model `claude-sonnet-5-5` (mục 5.5). Chế độ và model được ghi vào `meta` của từng lượt.
 
 | Mã | Gồm | Quyết định cấp PR |
 |---|---|---|
@@ -575,23 +575,17 @@ Cấu hình có AI chạy `secagent` ở chế độ `claude-mcp` (mục 5.5), m
 
 Cả ba cấu hình chấm trên cùng một lượt pipeline của mỗi PR: C1 và C1+DAST là các góc nhìn trên SARIF của PR đó, C2 thêm report của agent đã thực sự được gate dùng. CodeQL và các công cụ khác chạy trên GitHub Actions trong chính pipeline PR; `security/scan-local.sh` chỉ dùng để thử nhanh khi viết kịch bản.
 
-**Khối lượng:** 35 lượt agent, mỗi PR một lượt. `pr_bench.py run` mở PR mới khi GitHub Actions còn dưới 30 job đang chờ hoặc đang chạy (`--max-jobs`), chạy tiếp được từ chỗ dừng, tự chờ khi chạm hạn mức của gói Claude và thử lại lỗi tạm thời. Đổi model giữa chừng thì phải chạy lại toàn bộ.
+**Khối lượng:** 35 lượt agent, mỗi PR một lượt. `pr_bench.py run` mở PR mới khi GitHub Actions còn dưới 30 job đang chờ hoặc đang chạy (`--max-jobs`), chạy tiếp được từ chỗ dừng và thử lại lỗi tạm thời khi gọi API của GitHub. Đổi model giữa chừng thì phải chạy lại toàn bộ.
 
 ### 8.5 Cách chạy và lưu kết quả
 
 1. **Mở PR:** `benchmark/pr_bench.py run --tag <T>` áp patch của từng kịch bản lên `main` ở một nhánh mới và mở PR thật `[Bench] <ID> · <commit message>` vào `main`. Trạng thái ở `benchmark/results/pr/<T>/prs.json`.
-2. **Pipeline thật:** `pr-security.yml` chạy các công cụ quét, ZAP 5 vai trò, job `ai-security-agent`, `agent-comment` và `quality-gate` ở chế độ `ai-assisted`. Với `LLM_PROVIDER=claude-mcp`, job `ai-security-agent` chờ report từ người review.
-3. **Review trên máy:** khi job `ai-security-agent` của PR bắt đầu chạy, `pr_bench.py` gọi `security/handoff/local_review.py --benchmark-view`:
-   - tải SARIF của lượt chạy đó và checkout PR;
-   - cho agent thấy đúng cây mà `scenario.materialize` định nghĩa: commit gốc của benchmark đã làm trung tính cộng thay đổi của PR; đáp án, kết quả và tài liệu thiết kế bị ẩn. Cây này được kiểm tra trùng khớp cho mọi kịch bản (`benchmark/tests/test_benchmark_view.py`);
-   - chạy `secagent` (`claude-mcp`), rồi chuyển report cho job `ai-security-agent` qua comment trên PR (mục 5.5).
-
-   Sau đó `agent-comment` đăng báo cáo lên PR và gate thật ra quyết định.
-4. **Thu kết quả:** khi lượt chạy của PR xong, `pr_bench.py` lưu:
+2. **Pipeline thật:** `pr-security.yml` chạy các công cụ quét, ZAP 5 vai trò, rồi job `ai-security-agent` chạy `secagent` qua API trên đúng SARIF của lượt chạy đó; `agent-comment` đăng báo cáo lên PR và `quality-gate` ra quyết định ở chế độ `ai-assisted`.
+3. **Thu kết quả:** khi lượt chạy của PR xong, `pr_bench.py` lưu:
    - những gì gate và agent thấy (`benchmark/common.py` `scan_views`: `clusters.json`, `gate.json`, `gate_findings.json`, `changed.json`, `scenario.json`) và quyết định thật của pipeline (`pipeline.json`) vào `benchmark/results/scans/pr-<T>/<ID>/`;
-   - đầu ra của agent (`report.json`, `report.md`, `trace.jsonl`, `timing.json`, transcript `claude-mcp`) vào `benchmark/results/runs/pr-<T>/C2/<ID>/rep1/`.
-5. **Chấm:** `benchmark/evaluate.py --scan pr-<T> --select test|dev --out benchmark/results/summary/pr-<T>-<tập>` sinh `results.md`, `summary.json`, `rows.json`. Báo cáo kết quả: `docs/benchmark-results.md`. Kết quả **được commit** để lưu vĩnh viễn, vì artifact của GitHub chỉ giữ tối đa 90 ngày. SARIF gốc không commit vì quá lớn (riêng `semgrep.sarif` khoảng 1,2 MB mỗi kịch bản); lượt chạy workflow của PR giữ SARIF 90 ngày.
-6. **PR giữ mở, không merge:** 35 PR `[Bench]` (#47–#81) và 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) giữ mở để trình bày. Nhánh có lỗi không bao giờ được deploy.
+   - đầu ra của agent (artifact `agent-report` của lượt chạy: `report.json`, `report.md`, `trace.jsonl`; cộng `timing.json`) vào `benchmark/results/runs/pr-<T>/C2/<ID>/rep1/`.
+4. **Chấm:** `benchmark/evaluate.py --scan pr-<T> --select test|dev --out benchmark/results/summary/pr-<T>-<tập>` sinh `results.md`, `summary.json`, `rows.json`. Báo cáo kết quả: `docs/benchmark-results.md`. Kết quả **được commit** để lưu vĩnh viễn, vì artifact của GitHub chỉ giữ tối đa 90 ngày. SARIF gốc không commit vì quá lớn (riêng `semgrep.sarif` khoảng 1,2 MB mỗi kịch bản); lượt chạy workflow của PR giữ SARIF 90 ngày.
+5. **PR giữ mở, không merge:** 35 PR `[Bench]` (#86–#121 trừ #96) và 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) giữ mở để trình bày. Nhánh có lỗi không bao giờ được deploy.
 
 ### 8.6 Chấm điểm
 
@@ -609,8 +603,8 @@ Cả ba cấu hình chấm trên cùng một lượt pipeline của mỗi PR: C1
 - **Phát hiện SAST/IaC có sẵn trong file PR sửa** (ví dụ các finding Checkov của `infra/terraform/main.tf` khi PR thêm tài nguyên vào file đó) được tính như mọi dự đoán: không khớp đáp án thì là FP, vì chúng chỉ xuất hiện khi PR sửa đúng file và người review PR thật cũng phải xem chúng. Bảng kết quả ghi rõ số FP thuộc loại này để không phóng đại mức giảm FP ở RQ1.
 - **Phát hiện DAST có sẵn trên bản gốc S00** (cùng rule ZAP, trên bất kỳ route nào, ví dụ thiếu header CSP) xuất hiện ở mọi kịch bản, vì ZAP quét cả app. Đây là vấn đề có thật nhưng không do PR gây ra: không tính TP hay FP, được đếm riêng. Khớp đáp án được xét trước, nên quy ước này không che được lỗi được cài.
 - **Cấp PR:** quyết định của quality gate, do `evaluate.py` tính lại (chế độ `traditional` cho C1 và C1+DAST; `ai-assisted` với `report.json` của agent cho C2). PR có lỗ hổng (`vuln`, `robustness`) phải bị chặn; mồi nhử, PR sạch và bản gốc phải được qua. Quyết định tính lại của C2 được đối chiếu với `pipeline.json` trên từng PR.
-- **Lần chạy agent lỗi hoặc thiếu** vẫn có trong mẫu số: các lỗ hổng thành FN; ở cấp PR, gate quay về chế độ truyền thống, như pipeline thật khi agent lỗi. Lần chạy dừng giữa chừng vì hạn mức của gói không phải là kết quả: `pr_bench.py` chờ rồi chạy lại.
-- **Kết quả theo phiên bản agent:** `timing.json` ghi `agent_commit` (hash cây `agent/`, gồm cả prompt). `evaluate.py` từ chối trộn kết quả của các phiên bản agent khác nhau.
+- **Lần chạy agent lỗi hoặc thiếu** vẫn có trong mẫu số: các lỗ hổng thành FN; ở cấp PR, gate quay về chế độ truyền thống, như pipeline thật khi agent lỗi.
+- **Kết quả theo phiên bản agent:** `timing.json` ghi `agent_commit` (hash cây `agent/` tại commit HEAD của PR, gồm cả prompt; đó là code mà pipeline của PR đã chạy). `evaluate.py` từ chối trộn kết quả của các phiên bản agent khác nhau.
 
 ### 8.7 Chỉ số
 
@@ -620,9 +614,9 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 
 **Người viết kịch bản:** một người (Claude) viết toàn bộ kịch bản, đáp án và prompt, theo quyết định của nhóm. Biện pháp:
 
-1. **Thứ tự cố định:** viết tập dev → chỉnh prompt trên tập dev → **commit chốt prompt** → rồi mới viết kịch bản và đáp án tập test. `benchmark/PROMPT_FREEZE` ghi cây prompt `c33491a` (thư mục `agent/src/secagent/prompts`), chốt ở commit `16f2ec2`; lịch sử git chứng minh thứ tự này. Prompt không đổi từ đó. Các thay đổi sau đó của agent chỉ là phần hiển thị báo cáo trên PR, trường `tool_severity` và client Gemini; `PROMPT_FREEZE` ghi cây `agent/` dùng cho benchmark, và `timing.json` của mỗi lượt ghi `agent_commit` để đối chiếu.
+1. **Thứ tự cố định:** viết tập dev → chỉnh prompt trên tập dev → **commit chốt prompt** → rồi mới viết kịch bản và đáp án tập test. `benchmark/PROMPT_FREEZE` ghi cây prompt `c33491a` (thư mục `agent/src/secagent/prompts`), chốt ở commit `16f2ec2`; lịch sử git chứng minh thứ tự này. Prompt không đổi từ đó. Các thay đổi sau đó của agent chỉ là phần hiển thị báo cáo trên PR, trường `tool_severity`, client Gemini và cách tính `cost_usd`; `PROMPT_FREEZE` ghi cây `agent/` dùng cho benchmark, và `timing.json` của mỗi lượt ghi `agent_commit` để đối chiếu.
 2. **Đáp án đăng ký trước:** `ground_truth.yaml` của mỗi kịch bản test được commit trước khi kịch bản đó chạy.
-3. **LLM không thấy đáp án:** agent chỉ thấy cây `scenario.materialize` (mục 8.5), không có đáp án, kết quả hay tài liệu thiết kế. Mỗi lượt LLM là một tiến trình `claude -p` riêng, không có lịch sử hội thoại. Phiên Claude điều phối benchmark không chấm và không trả lời thay.
+3. **LLM không đọc đáp án:** agent chạy trên bản checkout của PR, chỉ với các công cụ chỉ đọc của `secagent`; prompt không nhắc tới benchmark. Bản checkout có thư mục `benchmark/`, nên sau mỗi lượt chạy, `trace.jsonl` (ghi mọi lần gọi công cụ kèm tham số và kết quả) được kiểm tra để chắc agent không đọc `benchmark/scenarios/`, `ground_truth.yaml`, `benchmark/results/` hay tài liệu thiết kế. Mỗi lượt là một lần chạy `secagent` độc lập trên runner mới, không có lịch sử hội thoại. Phiên Claude điều phối benchmark không chấm và không trả lời thay.
 4. **Không chỉnh prompt sau khi đã thấy kết quả tập test.** Nếu buộc phải sửa thì chạy lại toàn bộ tập test và ghi rõ lý do trong báo cáo.
 
 **Đe dọa tính hợp lệ (ghi trong báo cáo):**
@@ -632,15 +626,16 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 - D05–D10 được viết sau khi đã biết những kết quả đầu tiên; riêng D06–D10 viết sau khi có kết quả của 30 PR đầu, để có thêm PR sạch như trong thực tế.
 - Tập dev đã dùng để chỉnh prompt nên kết quả trên tập dev lạc quan; vì vậy báo cáo riêng.
 - Mỗi PR chạy agent một lần: không đo độ dao động giữa các lần chạy. Nhóm chọn tăng số PR thay vì lặp lại.
+- Đáp án nằm cùng repo với code mà agent đọc; việc agent không đọc đáp án được kiểm chứng bằng trace sau khi chạy, không phải bằng một rào chắn kỹ thuật.
 
 ---
 
 ## 9. Hạn chế và đánh đổi
 
 - Dữ liệu tự tạo có thể thiên vị (giảm thiểu ở mục 8.8) · mẫu nhỏ · mỗi PR chạy Agent một lần nên không đo độ dao động giữa các lần chạy · LLM không ổn định và phiên bản mô hình thay đổi · có thể rò rỉ dữ liệu huấn luyện · gửi mã nguồn cho bên thứ ba (nhà cung cấp LLM), cần cân nhắc trong môi trường bệnh viện thật.
-- Số liệu benchmark là của `secagent` với model Claude Sonnet (chế độ `claude-mcp`); con số tuyệt đối phụ thuộc model. Ở chế độ `claude-mcp`, Claude Code là lớp truyền tin giữa model và các công cụ của `secagent`, và có thể thêm phần ngữ cảnh nền của riêng nó; prompt và công cụ của `secagent` vẫn được dùng nguyên vẹn.
-- Ở chế độ `claude-mcp`, gate tin vào máy của người review: pipeline kiểm tra người gửi và commit, không kiểm tra được máy đó đã chạy đúng `secagent` hay chưa. Người khác không gửi thay được, nhưng khi chính `AGENT_REPORT_AUTHOR` mở PR (luôn đúng khi một người làm), họ gửi được bất kỳ kết luận nào; vì vậy chế độ này không phải lớp kiểm soát độc lập với người review.
-- Nội dung PR đến được phiên Claude trên máy người review dưới dạng dữ liệu, qua các công cụ chỉ đọc: prompt injection không chạy được lệnh, nhưng vẫn có thể làm lệch kết luận và tốn hạn mức của tài khoản.
+- Số liệu benchmark là của `secagent` với model Claude Sonnet 5.5 gọi qua API (`anthropic`); con số tuyệt đối phụ thuộc model. Mỗi PR tốn tiền API (khoảng 0,36 USD), nên một PR nào cũng có thể làm phát sinh chi phí khi chế độ `ai-assisted` được bật.
+- Ở chế độ thử `claude-mcp`, gate tin vào máy của người review: pipeline kiểm tra người gửi và commit, không kiểm tra được máy đó đã chạy đúng `secagent` hay chưa. Người khác không gửi thay được, nhưng khi chính `AGENT_REPORT_AUTHOR` mở PR (luôn đúng khi một người làm), họ gửi được bất kỳ kết luận nào; vì vậy chế độ này không phải lớp kiểm soát độc lập với người review.
+- Nội dung PR đến được LLM dưới dạng dữ liệu, qua các công cụ chỉ đọc: prompt injection không chạy được lệnh, nhưng vẫn có thể làm lệch kết luận và làm tốn token.
 - ZAP không thấy lỗi phân quyền giữa các vai trò, vì mỗi lần quét chỉ dùng một vai trò. Đây là giới hạn vốn có của DAST tự động và là điểm để so sánh với Agent. Quét chủ động bị giới hạn thời gian, nên kết quả giữa các lần chạy có thể lệch nhẹ.
 - Deploy và giám sát chạy trên một cụm một node trên máy cá nhân. Tính sẵn sàng cao và lưu trữ lâu dài nằm ngoài phạm vi.
 
@@ -650,8 +645,8 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 |---|---|---|
 | Giới hạn số bước của Agent | Có thể cắt ngang khi chưa điều tra xong | Chạm giới hạn thì kết luận NEEDS_REVIEW. Đo số lượt chạm giới hạn (`limit_hit`) |
 | Agent chỉ chủ động săn lỗi trong phần PR thay đổi | Bỏ sót lỗi có sẵn ở file không bị đụng tới | Giống cách review PR thực tế. Nhánh `main` vẫn quét toàn bộ bằng công cụ truyền thống. Rà soát toàn repo theo lịch là hướng phát triển |
-| Chế độ thường và chế độ suy luận của mô hình | Nhanh hơn nhưng có thể kém chính xác hơn | Benchmark dùng chế độ thường (`claude-mcp` không nhận `--thinking`); so sánh với chế độ suy luận là hướng phát triển |
-| DAST trên mỗi PR | Pipeline dài hơn: mỗi vai trò khoảng 3,5 phút, cả lượt khoảng 6,4 phút | 5 vai trò chạy song song; mục tiêu ≤ 15 phút |
+| Chế độ thường và chế độ suy luận của mô hình | Nhanh hơn nhưng có thể kém chính xác hơn | Benchmark dùng chế độ thường (không bật `--thinking`); so sánh với chế độ suy luận là hướng phát triển |
+| DAST trên mỗi PR | Pipeline dài hơn: mỗi vai trò khoảng 3,5 phút, đường găng của cả lượt khoảng 5,3 phút | 5 vai trò chạy song song; mục tiêu ≤ 15 phút |
 | Semgrep chỉ quét phần thay đổi trong PR | Bỏ sót lỗi phát sinh gián tiếp ở file không đổi (hiếm) | Nhánh `main` quét toàn bộ |
 | Cache Trivy DB | Có thể sót CVE mới nhất trong ngày | Làm mới cache hằng ngày, job quét đêm dùng DB mới nhất |
 
@@ -668,7 +663,7 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 | E2 | DAST với ZAP | `plans/2026-11-22-E2-dast.md` | #9 |
 | E3 | Ký image, deploy kéo về, Kyverno | `plans/2026-11-22-E3-sign-deploy.md` | #10 |
 | E4 | Metrics, Prometheus, Grafana, Alertmanager, script giả lập | `plans/2026-11-22-E4-monitoring.md` | #11 |
-| E5 | Quy tắc R-16–R-19 và tag `v0.3-baseline`; chế độ `claude-mcp` và chuyển report lên PR; benchmark 35 PR thật và kết quả | `plans/2026-11-22-E5-benchmark.md` | #12, #13, #19, #21, #26, #40, #46, #82 |
+| E5 | Quy tắc R-16–R-19 và tag `v0.3-baseline`; chế độ thử `claude-mcp` và chuyển report lên PR; benchmark 35 PR thật qua API và kết quả | `plans/2026-11-22-E5-benchmark.md` | #12, #13, #19, #21, #26, #40, #46, #82, #85, #96 |
 | E6 | Tài liệu, PR trưng bày `[Demo 1]`–`[Demo 5]`, báo cáo đồ án | — | #20, #22–#25 (để mở) |
 
 Lộ trình và các hợp đồng giao tiếp giữa các phần: `docs/plans/2026-11-07-00-roadmap.md`. PR sửa `.github/`, `security/` hoặc `agent/` cần label `security-reviewed` của người review trước khi merge.
