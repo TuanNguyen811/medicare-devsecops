@@ -46,7 +46,7 @@ jobs:
         working-directory: app
         run: uv run ruff check
       - name: Quality gate tests
-        run: uv run --no-project --python 3.12 --with pytest pytest security/gate/tests security/handoff/tests -q
+        run: uv run --no-project --python 3.12 --with pytest pytest security/gate/tests security/handoff/tests security/review/tests -q
       - name: DAST tooling tests
         working-directory: app
         run: uv run pytest -q ../security/dast/tests
@@ -424,6 +424,12 @@ jobs:
         run: |
           rm -rf out
           mkdir out
+      # The agent reviews code, not the project's write-ups or experiment data: benchmark/
+      # (scenarios, expected findings, results), docs/ except the business rules, and READMEs
+      # are left out of the tree its tools can read (security/review/review_tree.py).
+      - name: Review tree for the agent
+        if: vars.LLM_PROVIDER != 'claude-mcp'
+        run: python3 -I security/review/review_tree.py "$RUNNER_TEMP/review"
       - name: AI review (the only step holding the LLM key; it does not run the app or its tests)
         if: vars.LLM_PROVIDER != 'claude-mcp'
         env:
@@ -433,7 +439,7 @@ jobs:
           LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
         run: |
           set +e
-          uv run --project agent --locked secagent --mode ci --repo . \
+          uv run --project agent --locked secagent --mode ci --repo "$RUNNER_TEMP/review" \
             --base "$BASE_SHA" --head "$HEAD_SHA" --sarif-dir sarif \
             --requirements docs/security-requirements.md --out out
           echo "$?" > out/agent-exit
