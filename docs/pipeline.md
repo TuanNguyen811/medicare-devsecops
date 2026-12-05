@@ -40,6 +40,7 @@ pull_request → main
 **AI Security Agent** (chi tiết ở [`agent/README.md`](../agent/README.md)):
 - Chạy sau khi mọi job quét xong, kể cả khi chúng không có phát hiện, vì lỗi logic chỉ Agent tìm được. PR từ fork bị bỏ qua vì không có secret.
 - Agent gọi LLM qua API ngay trong job `ai-security-agent`. Nhà cung cấp chọn bằng biến repo `LLM_PROVIDER` (`anthropic` mặc định, `openai`, `gemini`), model bằng `LLM_MODEL`, key là secret `LLM_API_KEY`. Cấu hình của repo: `anthropic` / `claude-sonnet-5-5`.
+- Agent đọc một bản code dựng riêng cho nó (`security/review/review_tree.py`): git worktree tại commit của PR, đã `git rm` thư mục `benchmark/`, `docs/` trừ `docs/security-requirements.md`, và mọi `README.md`. Agent review code, nên dữ liệu thực nghiệm và tài liệu dự án không phải đầu vào của nó. Diff của PR tính từ commit nên không đổi.
 - Khi chưa có key, key sai hoặc bị vô hiệu, Agent không gọi được LLM nên thoát với mã 2, không comment gì, và gate dùng chế độ `traditional`.
 - **Chế độ thử trên máy `claude-mcp`** (tài khoản Claude Code, không cần key) dùng để thử và demo Agent, không dùng khi triển khai thật. Claude Code không bao giờ chạy trên CI: với `LLM_PROVIDER=claude-mcp`, phần gọi LLM diễn ra trên máy người review:
   1. Người review chạy `uv run --project agent python security/handoff/local_review.py --pr <số PR>`. Script chờ các job quét xong, tải SARIF của chính lượt chạy đó, checkout commit HEAD của PR vào thư mục tạm, chạy `secagent` bằng `claude-mcp`, rồi đăng report (nén, trong một khối thu gọn) thành comment trên PR.

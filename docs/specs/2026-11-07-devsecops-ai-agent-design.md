@@ -129,7 +129,7 @@ medicare-devsecops/
 | Chế độ LLM chính | (a) **API (`anthropic`, Claude Sonnet 5.5), chạy ngay trong job `ai-security-agent`**; (b) `claude-mcp`: Claude Code trên máy làm LLM của `secagent` | (a) tốn tiền API theo token, nhưng chạy tự động trên mọi PR, không phụ thuộc máy của ai; (b) không tốn tiền API, nhưng cần người review chạy trên máy và gate phải tin máy đó | **(a)**; (b) giữ làm chế độ thử và demo trên máy |
 | `claude-mcp` dùng những gì của `secagent` | (a) chỉ dùng đầu vào và đầu ra, để Claude Code tự đọc code; (b) **giữ y nguyên prompt, công cụ, các pha; chỉ thay lớp gọi LLM** | (a) không đo được kiến trúc agent (công cụ AST, Function Calling); (b) phải viết cầu MCP | **(b)** |
 | `claude-mcp` chạy ở đâu | (a) cả trên CI; (b) **chỉ trên máy** | (a) thông tin đăng nhập nằm trên GitHub, và nội dung PR có thể prompt-inject tiến trình mang tài khoản; (b) CI không thêm rủi ro | **(b)** |
-| Agent chạy benchmark ở đâu | (a) trên máy, trên một bản checkout đã ẩn đáp án; (b) **trong job `ai-security-agent` của chính PR benchmark, như mọi PR thật** | (a) tách được đáp án khỏi cây agent đọc, nhưng không đo đúng pipeline thật; (b) đo đúng pipeline, thời gian và chi phí thật, nhưng đáp án nằm trong bản checkout nên phải kiểm chứng bằng trace (mục 8.8) | **(b)** |
+| Agent chạy benchmark ở đâu | (a) trên máy, trên một bản checkout đã ẩn đáp án; (b) **trong job `ai-security-agent` của chính PR benchmark, như mọi PR thật** | (a) tách được đáp án khỏi cây agent đọc, nhưng không đo đúng pipeline thật; (b) đo đúng pipeline, thời gian và chi phí thật; job agent luôn chạy trên bản code đã loại `benchmark/` và tài liệu dự án (mục 5.2), nên đáp án cũng không nằm trong cây agent đọc | **(b)** |
 | Cách sửa lỗi | (a) Agent sinh bản vá; (b) **Agent mô tả cách sửa bằng lời, lập trình viên tự sửa** | (a) mã do AI sinh cần kiểm chứng riêng, dễ tạo lỗi mới; (b) gate chặn tới khi lỗi được xử lý | **(b)** |
 | Deploy về máy | (a) **script kéo về + Kyverno**; (b) Argo CD + Kyverno; (c) self-hosted runner | (b) nặng hơn ~1 GB, CI phải ghi vào repo; (c) repo public → PR từ fork chạy code trên máy | **(a)** |
 | Giám sát | (a) kube-prometheus-stack; (b) **manifest Prometheus + Grafana + Alertmanager gọn** | (a) ~2 GB RAM, cần Helm | **(b)** |
@@ -318,6 +318,8 @@ Agent dùng mô hình **review một lượt**: chỉ có một phiên Agent duy
 - Có hơn 15 phát hiện thì chia thành các nhóm tối đa 15 và review lần lượt. Phần săn lỗi chỉ chạy ở nhóm đầu tiên.
 
 ### 5.2 Công cụ (tất cả chỉ đọc, đường dẫn bị giới hạn trong thư mục repo)
+
+**Cây agent đọc trên CI:** `security/review/review_tree.py` dựng một git worktree tại commit của PR rồi `git rm` những gì không phải code cần review: `benchmark/` (kịch bản, đáp án, kết quả), `docs/` trừ `docs/security-requirements.md` (quy tắc R-xx đưa cho agent), và mọi `README.md` (mô tả dự án, có tóm tắt benchmark). Tệp bị xóa khỏi cả index nên công cụ của agent (đọc danh sách qua `git ls-files`) không thấy cả tên tệp. Diff của PR tính từ commit nên không đổi.
 
 `get_diff`, `read_file`, `search_code`, `list_files`, `list_findings`, `get_finding`, `list_routes` (dùng `ast`: method, đường dẫn, hàm xử lý, các `Depends`), `get_function` (`ast`), `find_callers` (`ast`), `get_dependency_usage` (đọc `uv.lock` và tìm nơi import), `read_security_requirements`. Kết quả nộp qua `submit_verdict`, `report_finding` và `finish`, có schema JSON bắt buộc.
 
@@ -616,7 +618,7 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 
 1. **Thứ tự cố định:** viết tập dev → chỉnh prompt trên tập dev → **commit chốt prompt** → rồi mới viết kịch bản và đáp án tập test. `benchmark/PROMPT_FREEZE` ghi cây prompt `c33491a` (thư mục `agent/src/secagent/prompts`), chốt ở commit `16f2ec2`; lịch sử git chứng minh thứ tự này. Prompt không đổi từ đó. Các thay đổi sau đó của agent chỉ là phần hiển thị báo cáo trên PR, trường `tool_severity`, client Gemini và cách tính `cost_usd`; `PROMPT_FREEZE` ghi cây `agent/` dùng cho benchmark, và `timing.json` của mỗi lượt ghi `agent_commit` để đối chiếu.
 2. **Đáp án đăng ký trước:** `ground_truth.yaml` của mỗi kịch bản test được commit trước khi kịch bản đó chạy.
-3. **LLM không đọc đáp án:** agent chạy trên bản checkout của PR, chỉ với các công cụ chỉ đọc của `secagent`; prompt không nhắc tới benchmark. Bản checkout có thư mục `benchmark/`, nên sau mỗi lượt chạy, `trace.jsonl` (ghi mọi lần gọi công cụ kèm tham số và kết quả) được kiểm tra để chắc agent không đọc `benchmark/scenarios/`, `ground_truth.yaml`, `benchmark/results/` hay tài liệu thiết kế. Mỗi lượt là một lần chạy `secagent` độc lập trên runner mới, không có lịch sử hội thoại. Phiên Claude điều phối benchmark không chấm và không trả lời thay.
+3. **LLM không thấy đáp án:** job agent chạy trên cây do `review_tree.py` dựng (mục 5.2), không có `benchmark/`, tài liệu dự án hay README; tài liệu quy tắc R-xx đưa cho agent không nhắc tới benchmark; agent chỉ có các công cụ chỉ đọc của `secagent`. Sau lượt chạy, từng lần gọi công cụ trong `trace.jsonl` được chạy lại trên đúng commit của PR để xem kết quả đầy đủ (trace chỉ giữ 300 ký tự đầu), xác nhận không kết quả nào chứa nội dung của benchmark. Mỗi lượt là một lần chạy `secagent` độc lập trên runner mới, không có lịch sử hội thoại. Phiên Claude điều phối benchmark không chấm và không trả lời thay.
 4. **Không chỉnh prompt sau khi đã thấy kết quả tập test.** Nếu buộc phải sửa thì chạy lại toàn bộ tập test và ghi rõ lý do trong báo cáo.
 
 **Đe dọa tính hợp lệ (ghi trong báo cáo):**
@@ -626,7 +628,6 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 - D05–D10 được viết sau khi đã biết những kết quả đầu tiên; riêng D06–D10 viết sau khi có kết quả của 30 PR đầu, để có thêm PR sạch như trong thực tế.
 - Tập dev đã dùng để chỉnh prompt nên kết quả trên tập dev lạc quan; vì vậy báo cáo riêng.
 - Mỗi PR chạy agent một lần: không đo độ dao động giữa các lần chạy. Nhóm chọn tăng số PR thay vì lặp lại.
-- Đáp án nằm cùng repo với code mà agent đọc; việc agent không đọc đáp án được kiểm chứng bằng trace sau khi chạy, không phải bằng một rào chắn kỹ thuật.
 
 ---
 

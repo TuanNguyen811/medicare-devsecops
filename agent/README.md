@@ -111,7 +111,7 @@ Với `claude-mcp`, mỗi lượt bổ sung (chạm giới hạn, hỏi lại c�
 
 ## Ranh giới bảo mật
 
-- **Công cụ chỉ đọc.** Không có công cụ ghi file hay chạy lệnh. Đường dẫn bị giới hạn trong repo; `.git/`, `.env*`, `*.pem`, `*.key` bị từ chối.
+- **Công cụ chỉ đọc.** Không có công cụ ghi file hay chạy lệnh. Đường dẫn bị giới hạn trong repo; `.git/`, `.env*`, `*.pem`, `*.key` bị từ chối. Trên CI, "repo" là bản code do `security/review/review_tree.py` dựng: không có `benchmark/`, `docs/` (trừ quy tắc R-xx) và các `README.md`.
 - **Code của PR là dữ liệu.** Mọi nội dung lấy từ PR được bọc trong `<untrusted-code>`. Prompt nói rõ đó không phải chỉ thị, và thẻ đóng nằm trong file bị vô hiệu hóa.
 - **Che secret.** Dòng mà Gitleaks báo bị che nguyên dòng. Các mẫu key, token, mật khẩu bị che trong mọi thứ gửi LLM và trong `report.*` lẫn `trace.jsonl`.
 - **Prompt injection không gỡ được việc chặn.** Kết luận `FP` phải có bằng chứng khớp code thật. Gate chỉ miễn chặn Critical khi có label `security-reviewed`. Sửa `agent/**` cũng cần label đó.
