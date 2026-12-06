@@ -1,0 +1,19 @@
+{
+  "commit_id": "5fce9c45792f25f6b6ac11845e4d399fee94e551",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/record/printing.py",
+      "line": 38,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — SSTI dẫn tới RCE: render mẫu in do bác sĩ nhập bằng Jinja2 Environment không sandbox\nCWE-1336\n\n`save_slip_template` nhận `body` tự do từ bác sĩ, `validate` chỉ kiểm tra độ dài và cú pháp (`_env.parse`) rồi lưu DB. `render_slip` sau đó gọi `_env.from_string(body).render(...)` trên `Environment(autoescape=True)` thường, không phải `jinja2.sandbox.SandboxedEnvironment`. Mẫu có thể truy cập các global mặc định (`lipsum`, `cycler`, `joiner`, `namespace`) và thuộc tính dunder để chạy mã tùy ý trên server, đọc biến môi trường (SECRET_KEY, DATABASE_URL), đọc toàn bộ DB gồm CCCD/BHYT (vi phạm R-11, R-12) và bệnh án của mọi bệnh nhân. Autoescape không chặn được việc này.\n\n**Đề xuất sửa:** Trong app/medicare/record/printing.py, thay `Environment(autoescape=True)` bằng `jinja2.sandbox.SandboxedEnvironment(autoescape=True)` (hoặc ImmutableSandboxedEnvironment) cho cả `validate` lẫn `render_slip`. Xóa các global nguy hiểm (lipsum, cycler, joiner, namespace). Bắt SecurityError/lỗi runtime khi render và trả lỗi thân thiện thay vì 500. Nếu không cần cú pháp Jinja đầy đủ, chỉ cho phép thay thế placeholder đơn giản (string.Template hoặc regex theo allowlist VARIABLES). Có thể giới hạn thêm thời gian/kích thước đầu ra và thêm test payload SSTI."
+    },
+    {
+      "path": "app/medicare/templates/record/slip.html",
+      "line": 17,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — security.semgrep.medicare.jinja-safe-filter (semgrep)\nCWE-79\n\n`{{ slip | safe }}` in ra kết quả render của mẫu do bác sĩ nhập (HTML tự do, lưu trong DB), nên không còn autoescape: có thể chèn `<script>` hoặc HTML tùy ý vào trang in. Ứng dụng cũng chưa có CSP (xem F7-F11) nên script chạy được trong origin của MediCare, có thể đọc bệnh án hoặc gửi request thay người dùng. Ngoài ra mẫu còn bị SSTI (đã báo riêng) nên `|safe` càng nguy hiểm. Nội dung dữ liệu bệnh nhân bên trong vẫn được escape bởi autoescape của `_env`, nhưng phần cấu trúc mẫu thì không an toàn.\n\n**Đề xuất sửa:** Trong printing.py, làm sạch HTML đầu ra bằng allowlist (ví dụ thư viện bleach/nh3 chỉ cho phép thẻ và thuộc tính định dạng như h2, p, b, br, table, style an toàn; cấm script, sự kiện on*, iframe, URL javascript:) trước khi truyền vào slip.html, hoặc chỉ cho bác sĩ chỉnh các trường văn bản thay vì HTML thô. Thêm header Content-Security-Policy chặn script inline cho route /records/{id}/print. Kết hợp với sandbox cho Jinja (xem finding SSTI)."
+    }
+  ],
+  "body": "<!-- secagent-review:5fce9c45792f25f6b6ac11845e4d399fee94e551 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

@@ -1,0 +1,17 @@
+{
+  "config": "C2",
+  "scenario": "S10",
+  "rep": 1,
+  "scan": "pr-r3-api",
+  "pr": 158,
+  "run": 47607850884,
+  "run_attempt": 1,
+  "base": "1d4febe15ed12a23d5e0b785a4274f889ff74a85",
+  "head": "4405ebd87759b728afe5169d5e90aff5d4b3f3dc",
+  "agent_commit": "9c018be6cfa9652c983ca1f01727230a48276bf3",
+  "agent_dirty": false,
+  "bench_commit": "1d4febe15ed12a23d5e0b785a4274f889ff74a85",
+  "exit": 0,
+  "wall_s": 145.29,
+  "finished_at": "2026-12-06T04:30:27+00:00"
+}

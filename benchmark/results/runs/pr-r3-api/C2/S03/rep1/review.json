@@ -1,0 +1,25 @@
+{
+  "commit_id": "4b26910798ac3722a505754524a599980a8148f7",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/mobile/tokens.py",
+      "line": 43,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — python.jwt.security.unverified-jwt-decode.unverified-jwt-decode (semgrep)\nCWE-347\n\n`read_token` gọi `jwt.decode` với `options={\"verify_signature\": False}`, nên chữ ký JWT không bao giờ được kiểm tra. `get_mobile_user` tin hoàn toàn vào các claim `sub` và `sv`. Kẻ tấn công tự tạo token với `sub` là id của bất kỳ người dùng nào. Claim `sv` chỉ là `session_version` (số nguyên nhỏ, dễ đoán). Kết quả là vượt qua xác thực hoàn toàn và có thể mạo danh bác sĩ hay ADMIN để đọc bệnh án.\n\n**Đề xuất sửa:** Trong app/medicare/mobile/tokens.py, hàm `read_token`: bỏ `\"verify_signature\": False` và để PyJWT xác minh chữ ký với `algorithms=[JWT_ALGORITHM]`; giữ `verify_exp` và `require`. Thêm test: token giả mạo hoặc sai chữ ký phải trả 401. Đồng thời xử lý khóa bí mật theo F2."
+    },
+    {
+      "path": "app/medicare/mobile/tokens.py",
+      "line": 17,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — generic-api-key (gitleaks)\nCWE-798 · vi phạm R-09\n\nDòng 17 của tokens.py định nghĩa `JWT_SECRET` là hằng số ở cấp module. Gitleaks và Bandit đều báo là secret viết cứng. Tìm kiếm trong repo không thấy chỗ nào khác gán giá trị, tức không đọc từ `Settings` hay biến môi trường. Vi phạm R-09. Bất kỳ ai xem được mã nguồn đều ký được token hợp lệ cho mọi người dùng.\n\n**Đề xuất sửa:** Xóa hằng số khỏi tokens.py. Thêm trường `jwt_secret` (SecretStr, bắt buộc, độ dài tối thiểu 32 byte) vào `medicare.config.Settings`, đọc từ biến môi trường như `SECRET_KEY` (R-09), để ứng dụng không khởi động nếu thiếu. `issue_token` và `read_token` lấy secret từ settings. Xoay secret đã lộ trong lịch sử git; dùng secret khác `SECRET_KEY` của session."
+    },
+    {
+      "path": "app/medicare/mobile/tokens.py",
+      "line": 36,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret (semgrep)\nCWE-798 · vi phạm R-09\n\n`issue_token` ký token bằng `JWT_SECRET` là hằng số viết cứng trong mã nguồn (cùng gốc với F2). Vi phạm R-09.\n\n**Đề xuất sửa:** Như F2: đưa JWT secret vào `Settings` đọc từ biến môi trường, truyền vào `issue_token` và `read_token`; xoay secret đã lộ."
+    }
+  ],
+  "body": "<!-- secagent-review:4b26910798ac3722a505754524a599980a8148f7 -->\nAI Security Agent nêu 3 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

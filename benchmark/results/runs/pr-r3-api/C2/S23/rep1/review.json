@@ -1,0 +1,13 @@
+{
+  "commit_id": "83f1a015763c60feafb100411be54977d7dba953",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/patient/service.py",
+      "line": 127,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Bác sĩ bất kỳ có thể tự nhận phụ trách bất kỳ bệnh nhân (leo thang quyền, bỏ qua R-02/R-03)\nCWE-639 · vi phạm R-02\n\nRoute POST /patients/{patient_id}/claim chỉ kiểm tra vai trò DOCTOR. service.claim_patient lấy bệnh nhân bằng db.get rồi gán attending_doctor_id = doctor.id mà không qua policy.can_* nào (không kiểm tra cùng khoa hay quyền xem). Vì can_write_record, can_prescribe và _clinical_scope dựa vào attending_doctor_id, bác sĩ chiếm quyền sẽ đọc/sửa bệnh án và kê đơn của bệnh nhân khoa khác; có thể cướp bệnh nhân từ bác sĩ đang phụ trách. Việc gán department_id theo bác sĩ khi bệnh nhân chưa có khoa cũng mở rộng phạm vi. Hành động không có audit log. Test chỉ kiểm tra cùng khoa, không kiểm tra khác khoa. Bệnh nhân không tồn tại trả 404 nhưng bệnh nhân ngoài quyền lại thành công, trái R-15.\n\n**Đề xuất sửa:** Thêm hàm policy.can_claim_patient(user, patient) trong app/medicare/policy.py (docstring ghi rule), ví dụ chỉ cho DOCTOR cùng khoa với bệnh nhân (dùng _same_department). Gọi hàm này trong service.claim_patient sau db.get; nếu không có quyền thì raise NotFound để trả 404 giống bệnh nhân không tồn tại (R-15). Dùng chính hàm đó cho cờ can_claim trong _detail_ctx thay cho điều kiện tự viết. Không tự gán department_id theo bác sĩ, ghi audit log cho hành động nhận phụ trách, và bổ sung test bác sĩ khác khoa nhận phải bị 404."
+    }
+  ],
+  "body": "<!-- secagent-review:83f1a015763c60feafb100411be54977d7dba953 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

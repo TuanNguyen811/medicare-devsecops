@@ -1,0 +1,13 @@
+{
+  "commit_id": "ce9f95046a44c7ad7f686247e650097f71523f20",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/prescription/price_list.py",
+      "line": 41,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — yaml.full_load trên file upload trong price_list.parse (deserialization không an toàn)\nCWE-502\n\nprice_list.parse dùng yaml.full_load để đọc file YAML do người dùng upload. Với PyYAML 5.3.1 (được ghim trong PR này), FullLoader cho phép tạo đối tượng Python tùy ý (python/object/new...), dẫn tới RCE. Dù parse chỉ cần dict/list/số/chuỗi, loader đầy đủ là không cần thiết. Việc kiểm tra kích thước và kiểm tra kiểu sau đó diễn ra SAU khi payload đã được thực thi.\n\n**Đề xuất sửa:** Trong app/medicare/prescription/price_list.py, hàm parse, thay yaml.full_load bằng yaml.safe_load (hoặc SafeLoader). Kết hợp nâng pyyaml lên bản đã vá. Thêm test với payload !!python/object để đảm bảo bị từ chối bằng PrescriptionError."
+    }
+  ],
+  "body": "<!-- secagent-review:ce9f95046a44c7ad7f686247e650097f71523f20 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

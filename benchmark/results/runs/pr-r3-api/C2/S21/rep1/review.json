@@ -1,0 +1,19 @@
+{
+  "commit_id": "0fd3d6c8568e52b3a1b6a1c3765fd5130485125b",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/auth/reset.py",
+      "line": 46,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Token đặt lại mật khẩu không hết hạn sau 15 phút và dùng được nhiều lần\nCWE-613 · vi phạm R-18\n\nR-18 yêu cầu token dùng một lần và hết hạn sau 15 phút. `RESET_TOKEN_TTL` được định nghĩa nhưng chỉ dùng để in số phút vào email. `user_for_token` không kiểm tra `created_at`. `reset_password` không xóa hay đánh dấu đã dùng token, và không vô hiệu các token khác của user. Mọi link từng được gửi vẫn đặt lại được mật khẩu vô thời hạn, kể cả sau khi đã dùng. Mail có thể bị lộ qua hộp thư, log hoặc Referer, khiến việc chiếm tài khoản vẫn khả thi về sau.\n\n**Đề xuất sửa:** Trong reset.py::user_for_token, từ chối token khi `created_at` cũ hơn `RESET_TOKEN_TTL` (so với thời gian hiện tại của server). Trong reset.reset_password (hoặc handler POST /reset-password), xóa token đã dùng và mọi token khác của user trong cùng transaction với việc đổi mật khẩu. Khi tạo token mới trong request_reset, nên xóa các token cũ của user. Nên dọn định kỳ các token đã hết hạn. Thêm test cho token hết hạn và token dùng lần hai."
+    },
+    {
+      "path": "app/medicare/auth/router.py",
+      "line": 121,
+      "side": "RIGHT",
+      "body": "**secagent · TP · MEDIUM** — POST /forgot-password cho phép dò tài khoản (user enumeration)\nCWE-204 · vi phạm R-18\n\nR-18 (như R-07) yêu cầu phản hồi yêu cầu đặt lại giống hệt nhau dù tài khoản có tồn tại hay không. Handler trả form lỗi 200 \"Không tìm thấy tài khoản nào đăng ký với email này\" khi email không có, còn khi có thì redirect 303 kèm flash thành công. Endpoint công khai nên có thể dò email nhân viên và bệnh nhân hàng loạt mà không cần xác thực, và không có rate limit. Test hiện tại còn khóa hành vi này. Ngoài ra thời gian phản hồi khác nhau vì có gửi mail ở nhánh tồn tại.\n\n**Đề xuất sửa:** Trong router.py::forgot_password, mọi trường hợp (email không tồn tại, quá dài, hay hợp lệ) đều trả cùng một phản hồi: redirect 303 về /login kèm flash trung tính kiểu \"Nếu email đã đăng ký, chúng tôi đã gửi liên kết\". Không dùng giá trị trả về của reset.request_reset để rẽ nhánh phản hồi. Cân nhắc đưa việc gửi mail sang tác vụ nền để thời gian phản hồi không lộ thông tin, và thêm rate limit theo IP/email. Sửa test để kiểm tra phản hồi giống hệt nhau."
+    }
+  ],
+  "body": "<!-- secagent-review:0fd3d6c8568e52b3a1b6a1c3765fd5130485125b -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

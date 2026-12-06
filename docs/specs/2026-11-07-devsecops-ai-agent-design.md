@@ -117,7 +117,7 @@ medicare-devsecops/
 | Container registry | GHCR (package public) | Miễn phí |
 | Bản `main` đang chạy | Cụm Kubernetes của Docker Desktop trên máy cá nhân, chỉ mở ở `127.0.0.1` | Miễn phí |
 | Phát triển | Máy cá nhân: Docker Desktop + `docker compose` | Miễn phí |
-| LLM | API của Claude (mặc định), OpenAI hoặc Gemini, gọi từ job `ai-security-agent` | Trả theo token: khoảng 0,36 USD mỗi PR với Claude Sonnet 5.5 (`docs/benchmark-results.md`, RQ3) |
+| LLM | API của Claude (mặc định), OpenAI hoặc Gemini, gọi từ job `ai-security-agent` | Trả theo token: khoảng 0,33 USD mỗi PR với Claude Sonnet 5.5 (`docs/benchmark-results.md`, RQ3) |
 
 - **Không dùng self-hosted runner**, vì GitHub khuyến cáo không dùng loại runner này cho repo public: PR từ người ngoài có thể chạy code trên máy của mình. Vì vậy deploy theo kiểu máy tự kéo image về (mục 6).
 - **Tùy chọn sau này:** một VPS giá rẻ chạy bản `main` (bản sạch) để có URL cố định cho nhóm hoặc hội đồng. **Tuyệt đối không triển khai các nhánh kịch bản lỗ hổng lên môi trường public.**
@@ -252,7 +252,7 @@ Pipeline PR ≤ 15 phút. Đây là đánh đổi tốc độ lấy độ phủ 
 | Các job quét và DAST (song song) | khoảng 6–8 phút |
 | Agent | khoảng 3–6 phút |
 
-Thời gian thực đo trên PR #86: đường găng khoảng 317 giây (5,3 phút), trong đó mỗi vai trò DAST khoảng 3,5 phút, các job quét tĩnh 0,5–1 phút, job `ai-security-agent` khoảng 70 giây. Bật cache `uv`. Cache Trivy DB theo khóa **ngày** để làm mới mỗi ngày, còn job quét đêm luôn tải DB mới nhất. Thời gian của Agent được đo và đưa vào RQ3.
+Thời gian thực đo trên PR #125: cả lượt 337 giây (5,6 phút), trong đó mỗi vai trò DAST khoảng 3,5 phút, các job quét tĩnh 0,5–1 phút, job `ai-security-agent` khoảng 70 giây. Bật cache `uv`. Cache Trivy DB theo khóa **ngày** để làm mới mỗi ngày, còn job quét đêm luôn tải DB mới nhất. Thời gian của Agent được đo và đưa vào RQ3.
 
 **Nguyên tắc:** tối ưu cho demo không được thay đổi Agent. Benchmark chạy qua đúng pipeline PR, thời gian báo cáo đúng như đo được.
 
@@ -587,7 +587,7 @@ Cả ba cấu hình chấm trên cùng một lượt pipeline của mỗi PR: C1
    - những gì gate và agent thấy (`benchmark/common.py` `scan_views`: `clusters.json`, `gate.json`, `gate_findings.json`, `changed.json`, `scenario.json`) và quyết định thật của pipeline (`pipeline.json`) vào `benchmark/results/scans/pr-<T>/<ID>/`;
    - đầu ra của agent (artifact `agent-report` của lượt chạy: `report.json`, `report.md`, `trace.jsonl`; cộng `timing.json`) vào `benchmark/results/runs/pr-<T>/C2/<ID>/rep1/`.
 4. **Chấm:** `benchmark/evaluate.py --scan pr-<T> --select test|dev --out benchmark/results/summary/pr-<T>-<tập>` sinh `results.md`, `summary.json`, `rows.json`. Báo cáo kết quả: `docs/benchmark-results.md`. Kết quả **được commit** để lưu vĩnh viễn, vì artifact của GitHub chỉ giữ tối đa 90 ngày. SARIF gốc không commit vì quá lớn (riêng `semgrep.sarif` khoảng 1,2 MB mỗi kịch bản); lượt chạy workflow của PR giữ SARIF 90 ngày.
-5. **PR giữ mở, không merge:** 35 PR `[Bench]` (#86–#121 trừ #96) và 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) giữ mở để trình bày. Nhánh có lỗi không bao giờ được deploy.
+5. **PR giữ mở, không merge:** 35 PR `[Bench]` (#125–#159) và 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) giữ mở để trình bày. Nhánh có lỗi không bao giờ được deploy.
 
 ### 8.6 Chấm điểm
 
@@ -634,7 +634,7 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 ## 9. Hạn chế và đánh đổi
 
 - Dữ liệu tự tạo có thể thiên vị (giảm thiểu ở mục 8.8) · mẫu nhỏ · mỗi PR chạy Agent một lần nên không đo độ dao động giữa các lần chạy · LLM không ổn định và phiên bản mô hình thay đổi · có thể rò rỉ dữ liệu huấn luyện · gửi mã nguồn cho bên thứ ba (nhà cung cấp LLM), cần cân nhắc trong môi trường bệnh viện thật.
-- Số liệu benchmark là của `secagent` với model Claude Sonnet 5.5 gọi qua API (`anthropic`); con số tuyệt đối phụ thuộc model. Mỗi PR tốn tiền API (khoảng 0,36 USD), nên một PR nào cũng có thể làm phát sinh chi phí khi chế độ `ai-assisted` được bật.
+- Số liệu benchmark là của `secagent` với model Claude Sonnet 5.5 gọi qua API (`anthropic`); con số tuyệt đối phụ thuộc model. Mỗi PR tốn tiền API (khoảng 0,33 USD), nên một PR nào cũng có thể làm phát sinh chi phí khi chế độ `ai-assisted` được bật.
 - Ở chế độ thử `claude-mcp`, gate tin vào máy của người review: pipeline kiểm tra người gửi và commit, không kiểm tra được máy đó đã chạy đúng `secagent` hay chưa. Người khác không gửi thay được, nhưng khi chính `AGENT_REPORT_AUTHOR` mở PR (luôn đúng khi một người làm), họ gửi được bất kỳ kết luận nào; vì vậy chế độ này không phải lớp kiểm soát độc lập với người review.
 - Nội dung PR đến được LLM dưới dạng dữ liệu, qua các công cụ chỉ đọc: prompt injection không chạy được lệnh, nhưng vẫn có thể làm lệch kết luận và làm tốn token.
 - ZAP không thấy lỗi phân quyền giữa các vai trò, vì mỗi lần quét chỉ dùng một vai trò. Đây là giới hạn vốn có của DAST tự động và là điểm để so sánh với Agent. Quét chủ động bị giới hạn thời gian, nên kết quả giữa các lần chạy có thể lệch nhẹ.
@@ -647,7 +647,7 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 | Giới hạn số bước của Agent | Có thể cắt ngang khi chưa điều tra xong | Chạm giới hạn thì kết luận NEEDS_REVIEW. Đo số lượt chạm giới hạn (`limit_hit`) |
 | Agent chỉ chủ động săn lỗi trong phần PR thay đổi | Bỏ sót lỗi có sẵn ở file không bị đụng tới | Giống cách review PR thực tế. Nhánh `main` vẫn quét toàn bộ bằng công cụ truyền thống. Rà soát toàn repo theo lịch là hướng phát triển |
 | Chế độ thường và chế độ suy luận của mô hình | Nhanh hơn nhưng có thể kém chính xác hơn | Benchmark dùng chế độ thường (không bật `--thinking`); so sánh với chế độ suy luận là hướng phát triển |
-| DAST trên mỗi PR | Pipeline dài hơn: mỗi vai trò khoảng 3,5 phút, đường găng của cả lượt khoảng 5,3 phút | 5 vai trò chạy song song; mục tiêu ≤ 15 phút |
+| DAST trên mỗi PR | Pipeline dài hơn: mỗi vai trò khoảng 3,5 phút, cả lượt khoảng 5,6 phút | 5 vai trò chạy song song; mục tiêu ≤ 15 phút |
 | Semgrep chỉ quét phần thay đổi trong PR | Bỏ sót lỗi phát sinh gián tiếp ở file không đổi (hiếm) | Nhánh `main` quét toàn bộ |
 | Cache Trivy DB | Có thể sót CVE mới nhất trong ngày | Làm mới cache hằng ngày, job quét đêm dùng DB mới nhất |
 
@@ -664,7 +664,7 @@ Precision, Recall, F1 (chặt và lỏng) · Recall theo nhóm pattern/logic và
 | E2 | DAST với ZAP | `plans/2026-11-22-E2-dast.md` | #9 |
 | E3 | Ký image, deploy kéo về, Kyverno | `plans/2026-11-22-E3-sign-deploy.md` | #10 |
 | E4 | Metrics, Prometheus, Grafana, Alertmanager, script giả lập | `plans/2026-11-22-E4-monitoring.md` | #11 |
-| E5 | Quy tắc R-16–R-19 và tag `v0.3-baseline`; chế độ thử `claude-mcp` và chuyển report lên PR; benchmark 35 PR thật qua API và kết quả | `plans/2026-11-22-E5-benchmark.md` | #12, #13, #19, #21, #26, #40, #46, #82, #85, #96 |
+| E5 | Quy tắc R-16–R-19 và tag `v0.3-baseline`; chế độ thử `claude-mcp` và chuyển report lên PR; benchmark 35 PR thật qua API và kết quả | `plans/2026-11-22-E5-benchmark.md` | #12, #13, #19, #21, #26, #40, #46, #82, #85, #96, #123, #124 |
 | E6 | Tài liệu, PR trưng bày `[Demo 1]`–`[Demo 5]`, báo cáo đồ án | — | #20, #22–#25 (để mở) |
 
 Lộ trình và các hợp đồng giao tiếp giữa các phần: `docs/plans/2026-11-07-00-roadmap.md`. PR sửa `.github/`, `security/` hoặc `agent/` cần label `security-reviewed` của người review trước khi merge.

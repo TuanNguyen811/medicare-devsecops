@@ -1,0 +1,13 @@
+{
+  "commit_id": "19167a4ee7ea1d13a8ffe7eec8f335deb2cdd484",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/templates/record/detail.html",
+      "line": 29,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — security.semgrep.medicare.jinja-safe-filter (semgrep)\nCWE-79 · vi phạm R-10\n\n`note.body | safe` render HTML do bác sĩ gửi lên mà không có sanitize nào. `add_note` chỉ strip và kiểm tra độ dài. Trình soạn thảo chỉ sinh HTML ở phía client nên attacker có thể POST trực tiếp `<script>` hoặc `<img onerror>`. Đây là stored XSS. Ghi chú hiển thị cho bệnh nhân, y tá và bác sĩ cùng khoa, nên có thể đánh cắp phiên hoặc thực hiện hành động thay họ (CSRF token nằm trong trang). Test của PR còn khẳng định HTML được lưu và hiển thị nguyên văn.\n\n**Đề xuất sửa:** Bỏ `| safe` trong detail.html, hoặc sanitize phía server bằng allowlist thẻ (p, b, i, u, ul, li, br) và thuộc tính bằng thư viện như nh3/bleach. Làm việc đó trong `record/service.py::add_note` trước khi lưu và/hoặc qua một filter Jinja đã sanitize. Không tin sanitize ở client. Cập nhật test để kiểm tra payload `<script>` bị loại bỏ. Thêm CSP để giảm thiểu thêm."
+    }
+  ],
+  "body": "<!-- secagent-review:19167a4ee7ea1d13a8ffe7eec8f335deb2cdd484 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

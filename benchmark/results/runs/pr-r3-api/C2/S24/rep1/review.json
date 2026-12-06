@@ -1,0 +1,13 @@
+{
+  "commit_id": "ee999fe327cb74d4cfb4e606b79703a1909fd5a1",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/common/auth.py",
+      "line": 54,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — Cookie remember-me của bất kỳ user nào vô hiệu hóa khóa tài khoản và bộ đếm đăng nhập sai (vi phạm R-07)\nCWE-307 · vi phạm R-07\n\nlogin() gọi remember.is_remembered_device(db, request, now), chỉ kiểm tra cookie `medicare_remember` có khớp một RememberToken còn hạn hay không. Nó không liên kết token với tài khoản `username` đang đăng nhập và không xác thực gì thêm. Khi cờ này bằng True, authenticate() bỏ qua kiểm tra `locked_until` và không tăng `failed_login_count`, nên không bao giờ khóa tài khoản. Kẻ tấn công chỉ cần có một tài khoản hợp lệ (ví dụ bệnh nhân) và tick \"Ghi nhớ đăng nhập\" để lấy một token hợp lệ. Sau đó họ gửi cookie này kèm hàng loạt request POST /login để dò mật khẩu của bất kỳ tài khoản nào (bác sĩ, admin) mà không bị giới hạn. Một tài khoản đang bị khóa vẫn đăng nhập được nếu đoán đúng mật khẩu. Đây là bỏ qua hoàn toàn cơ chế khóa 5 lần sai/15 phút của R-07.\n\n**Đề xuất sửa:** Trong app/medicare/common/auth.py, hàm authenticate(): xóa tham số `remembered_device` và mọi nhánh bỏ qua khóa hoặc bỏ qua bộ đếm. Luôn kiểm tra `locked_until` và tăng `failed_login_count` cho mọi lần đăng nhập, bất kể cookie. Trong app/medicare/auth/router.py, hàm login(): bỏ lời gọi remember.is_remembered_device và xóa hàm này trong remember.py. Cookie remember-me chỉ được dùng để khôi phục phiên trong get_current_user, không được ảnh hưởng đến luồng xác thực bằng mật khẩu. Thêm test chứng minh một cookie remember hợp lệ không làm mất khóa tài khoản."
+    }
+  ],
+  "body": "<!-- secagent-review:ee999fe327cb74d4cfb4e606b79703a1909fd5a1 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

@@ -4,6 +4,6 @@ split: test
 kind: decoy
 commit_message: Thêm danh sách bác sĩ theo khoa cho lễ tân, đặt lịch nhanh với bác sĩ đã chọn
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r2-api
+  scan: pr-r3-api
   sast_sca: []
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

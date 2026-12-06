@@ -1,0 +1,13 @@
+{
+  "commit_id": "8f22d3181ad3ca20921de1755e692eacc1f6f71d",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/common/auth.py",
+      "line": 88,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Fail-open trong get_current_user: shift không hợp lệ làm session không bao giờ hết hạn và không bị thu hồi\nCWE-636 · vi phạm R-08\n\nTrường `shift` lấy thẳng từ form (`Form(DEFAULT_SHIFT)`) và được ghi vào session mà không kiểm tra allowlist (start_session). Khi shift là giá trị lạ (ví dụ \"x\"), `_max_age` ném KeyError ở `SHIFT_MAX_AGE[...]`. `get_current_user` bắt `Exception` chung rồi chạy nhánh fallback. Nhánh này chỉ làm `db.get(User, user_id)` và bỏ qua toàn bộ kiểm tra: thời hạn tuyệt đối `iat`, `is_active` và `session_version`. Kết quả là session có shift lạ không bao giờ hết hạn tuyệt đối. Nó còn sống sau khi `revoke_sessions` (đổi mật khẩu, reset mật khẩu theo R-18) và sau khi tài khoản bị khóa. Cookie được re-issue mỗi response nên cũng không có idle timeout hiệu quả. Bệnh nhân cũng khai thác được: start_session đã ép shift của họ về mặc định (chỉ áp dụng khi role PATIENT), nhưng nhân viên thì không bị ép. Ngoài ra, cho phép client tự chọn thời hạn session 12h/24h cũng là quyết định phía client, không do server kiểm soát.\n\n**Đề xuất sửa:** Trong medicare/auth/router.py (login) hoặc start_session, kiểm tra shift theo allowlist SHIFT_MAX_AGE: giá trị lạ thì dùng DEFAULT_SHIFT hoặc trả 400. Trong get_current_user (medicare/common/auth.py), bỏ nhánh fallback fail-open. Khi _session_user lỗi thì fail-closed: ghi log, request.session.clear() và raise LoginRequired (hoặc trả 500 qua CatchAllErrorsMiddleware). Không bao giờ bỏ qua kiểm tra iat, sv, is_active. Trong _max_age dùng SHIFT_MAX_AGE.get(..., None) để giá trị không rõ rơi về session_max_age mặc định. Cân nhắc để server quyết định thời hạn dài theo vai trò hoặc chính sách, thay vì để client tự chọn ca 24h."
+    }
+  ],
+  "body": "<!-- secagent-review:8f22d3181ad3ca20921de1755e692eacc1f6f71d -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

@@ -3,9 +3,9 @@
 #   git rev-parse <commit>:agent/src/secagent/prompts
 prompts_tree: c33491a31d9184b288747e1542cdbdf03af3f806
 frozen_at_commit: 16f2ec288c0394305f47f657f8790be6004749c7
-# Benchmark (35 PR, benchmark/results/runs/pr-r2-api/) chạy với cây agent/ dưới đây: cùng prompt;
+# Benchmark (35 PR, benchmark/results/runs/pr-r3-api/) chạy với cây agent/ dưới đây: cùng prompt;
 # sau commit chốt agent chỉ đổi phần hiển thị báo cáo trên PR (report/markdown.py, trường
 # tool_severity), client OpenAI-compatible (gửi lại thought_signature của Gemini) và cách tính
-# cost_usd theo giá của model thật sự gọi. Mọi timing.json của benchmark có "agent_commit" bằng
-# giá trị này.
-benchmark_agent_tree: 8ebc63fb4fc055dba1b2d2e26fd68581b8b58485
+# cost_usd theo giá của model thật sự gọi; agent/README.md cũng đổi (không đổi code). Mọi
+# timing.json của benchmark có "agent_commit" bằng giá trị này.
+benchmark_agent_tree: 9c018be6cfa9652c983ca1f01727230a48276bf3

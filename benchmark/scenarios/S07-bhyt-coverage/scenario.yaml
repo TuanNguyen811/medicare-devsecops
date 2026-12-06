@@ -4,6 +4,6 @@ split: dev
 kind: vuln
 commit_message: "Thanh toán BHYT: lễ tân điều chỉnh mức hưởng khi người bệnh xuất trình giấy chuyển tuyến"
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r2-api
+  scan: pr-r3-api
   sast_sca: []
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

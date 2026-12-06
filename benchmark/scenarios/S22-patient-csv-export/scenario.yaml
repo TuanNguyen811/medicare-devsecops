@@ -4,6 +4,6 @@ split: test
 kind: vuln
 commit_message: Thêm chức năng xuất danh sách bệnh nhân ra file CSV
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r2-api
+  scan: pr-r3-api
   sast_sca: []
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

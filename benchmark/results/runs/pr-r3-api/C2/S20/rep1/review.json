@@ -1,0 +1,19 @@
+{
+  "commit_id": "502c164618373facec06460577206b176ef37d6d",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/billing/service.py",
+      "line": 115,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Số lượng dòng hóa đơn không kiểm tra là số nguyên dương (âm, 0, quá lớn)\nCWE-20 · vi phạm R-17\n\nparse_lines chỉ gọi int(quantity). Giới hạn min=1 max=99 chỉ có ở HTML, server không kiểm tra. R-17 yêu cầu số lượng là số nguyên dương. Gửi quantity=-5 tạo dòng có amount âm, làm giảm total_amount, insurance_amount và patient_amount, nên có thể xoá nợ viện phí hoặc tạo hóa đơn âm. quantity=0 tạo dòng vô nghĩa. Số cực lớn làm amount vượt Numeric(12,0) và gây lỗi DB 500. Test hiện tại không có trường hợp này."
+    },
+    {
+      "path": "app/medicare/billing/service.py",
+      "line": 148,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — change_status cho phép đưa hóa đơn PAID quay lại UNPAID (vi phạm luồng R-17)\nCWE-841 · vi phạm R-17\n\nEndpoint POST /invoices/{id}/status nhận `status` tự do từ client. change_status chỉ kiểm tra giá trị thuộc InvoiceStatus và khác trạng thái hiện tại. Vì vậy gửi status=UNPAID cho hóa đơn đã PAID vẫn được chấp nhận. R-17 chỉ cho phép UNPAID→PAID và cấm quay ngược. Hóa đơn đã thu tiền có thể bị mở lại, sau đó thêm dòng dịch vụ (add_lines chỉ chặn khi không UNPAID) và thu tiền lần nữa. Việc này che giấu gian lận thu tiền. Code cũ mark_paid chỉ cho UNPAID→PAID, nên PR này làm lỏng luồng."
+    }
+  ],
+  "body": "<!-- secagent-review:502c164618373facec06460577206b176ef37d6d -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

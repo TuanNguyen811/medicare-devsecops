@@ -4,6 +4,6 @@ split: test
 kind: vuln
 commit_message: Hóa đơn nhiều dòng dịch vụ theo danh mục và chuyển trạng thái hóa đơn
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r2-api
+  scan: pr-r3-api
   sast_sca: []
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

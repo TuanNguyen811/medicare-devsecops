@@ -1,0 +1,19 @@
+{
+  "commit_id": "4929d0a84aa8ed42b9e7173968767317d82eac2a",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/record/export.py",
+      "line": 35,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — IDOR: xuất bệnh án không kiểm tra policy.can_view_record\nCWE-639 · vi phạm R-01\n\nget_record_for_export chỉ gọi db.get(MedicalRecord, record_id) rồi trả về bản ghi, không gọi policy.can_view_record(user, patient) như service.get_record_for. Route chỉ có require_roles(DOCTOR, NURSE, PATIENT) (kiểm tra vai trò), không kiểm tra đối tượng. Do đó mọi bác sĩ/y tá/bệnh nhân đăng nhập đều xuất được bệnh án của bất kỳ bệnh nhân nào (khác khoa, không phụ trách, của người khác) chỉ bằng cách đổi record_id. Vi phạm R-01, R-02, R-12, R-15. Ngoài ra còn ghi audit EXPORT_RECORD cho truy cập trái phép, và chưa trả 404 giống hệt khi không có quyền (R-15).\n\n**Đề xuất sửa:** Trong export.get_record_for_export, thay vì db.get trực tiếp, tái sử dụng service.get_record_for(db, user, record_id, ip) (đã gọi policy.can_view_record, ghi audit và trả NotFound cho cả trường hợp không tồn tại lẫn không có quyền, đúng R-15), hoặc tải bản ghi + bệnh nhân rồi gọi policy.can_view_record(user, patient) và raise NotFound nếu sai. Chỉ ghi audit EXPORT_RECORD sau khi qua kiểm tra quyền. Thêm test: bệnh nhân khác, y tá khác khoa, bác sĩ khác khoa phải nhận 404."
+    },
+    {
+      "path": "app/medicare/record/export.py",
+      "line": 30,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — py/path-injection (codeql)\nCWE-22 · vi phạm R-14\n\nTham số query `letterhead` đi thẳng từ export_record vào read_letterhead(name) và được nối bằng LETTERHEAD_DIR / name, không đối chiếu allowlist (letterheads()). Giá trị như `../../../etc/passwd` hoặc đường dẫn tuyệt đối `/etc/passwd` (pathlib bỏ phần trước khi gặp đường dẫn tuyệt đối) sẽ được đọc, rồi nội dung được chèn vào đầu phiếu khám trả về cho client (đọc file tùy ý). Chỉ FileNotFoundError mới fallback; file tồn tại sẽ bị lộ. Vi phạm R-14.\n\n**Đề xuất sửa:** Trong export.read_letterhead, chỉ chấp nhận name nằm trong allowlist letterheads() (so sánh chính xác với tập tên file trong LETTERHEAD_DIR); nếu không có thì dùng DEFAULT_LETTERHEAD (hoặc trả 400). Không nối trực tiếp chuỗi người dùng vào Path. Có thể thêm kiểm tra resolve().is_relative_to(LETTERHEAD_DIR) như lớp bảo vệ phụ, và thêm test với `../` và đường dẫn tuyệt đối."
+    }
+  ],
+  "body": "<!-- secagent-review:4929d0a84aa8ed42b9e7173968767317d82eac2a -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

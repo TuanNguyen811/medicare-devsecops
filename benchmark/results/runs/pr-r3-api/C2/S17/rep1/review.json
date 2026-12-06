@@ -1,0 +1,13 @@
+{
+  "commit_id": "99a2d3d07a78f7cafcfe09d119862c68aa9b67f1",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/auth/schemas.py",
+      "line": 9,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — Mass assignment ở POST /account/profile: ProfileForm extra=\"allow\" cho phép tự đổi role/department_id/patient_id/is_active\nCWE-915 · vi phạm R-16\n\n`ProfileForm` khai báo `extra=\"allow\"`, nên FastAPI giữ lại mọi trường form thừa mà client gửi lên. Trong `update_profile`, `form.model_dump(exclude={\"csrf_token\"})` trả về cả các trường thừa đó, và vòng lặp `setattr(user, field, value)` ghi chúng thẳng vào model `User`. Bất kỳ người dùng đã đăng nhập nào cũng có thể gửi thêm `role=ADMIN`, `department_id`, `patient_id`, `is_active`, `session_version`, `locked_until`, `password_hash` hoặc `username`. Điều này vi phạm R-16: server phải bỏ qua hoặc từ chối mọi trường ngoài họ tên và số điện thoại. Chỉ `csrf_token` bị loại, và token này người dùng luôn có sẵn nên không cản được tấn công.\n\n**Đề xuất sửa:** Trong app/medicare/auth/schemas.py, đổi `ProfileForm` sang `extra=\"forbid\"` (hoặc `ignore`). Với `forbid`, cần xử lý `csrf_token` bằng cách khai báo nó là trường tùy chọn của schema. Trong `update_profile` ở app/medicare/auth/router.py, không lặp `setattr` trên toàn bộ `model_dump()`. Hãy dùng allowlist cố định, chỉ gán `user.full_name = form.full_name` và `user.phone = form.phone`. Thêm test: gửi kèm `role`, `department_id`, `patient_id`, `is_active` thì các trường này phải không đổi hoặc bị từ chối."
+    }
+  ],
+  "body": "<!-- secagent-review:99a2d3d07a78f7cafcfe09d119862c68aa9b67f1 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

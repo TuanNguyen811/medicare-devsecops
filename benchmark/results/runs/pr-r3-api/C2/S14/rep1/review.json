@@ -1,0 +1,13 @@
+{
+  "commit_id": "33ae416dd0acfef4dfa3cbb57f7e53e297df340a",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/prescription/service.py",
+      "line": 66,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — quick_prescribe bỏ qua policy.can_prescribe: y tá và bác sĩ cùng khoa có thể kê đơn (vi phạm R-03)\nCWE-863 · vi phạm R-03\n\nRoute mới `/records/{record_id}/prescriptions/quick` dùng `ward_staff = require_roles(DOCTOR, NURSE)` và `quick_prescribe` chỉ kiểm tra `policy.can_view_record` thay vì `policy.can_prescribe` (qua get_record_for_prescribing) như luồng create_prescription. Theo R-03 chỉ bác sĩ phụ trách được kê đơn, y tá chỉ xem. Kết quả: mọi y tá cùng khoa và mọi bác sĩ cùng khoa (không phụ trách) đều tạo được đơn thuốc cho bệnh nhân. Ngoài ra template UI `can_quick_prescribe` chỉ kiểm tra role. Test mới không kiểm tra y tá/bác sĩ không phụ trách bị chặn.\n\n**Đề xuất sửa:** Trong service.quick_prescribe, thay đoạn db.get + can_view_record bằng `get_record_for_prescribing(db, user, record_id)` (dùng policy.can_prescribe, trả NotFound khi không đủ quyền). Trong router đổi dependency về `doctor_user` (bỏ `ward_staff`), và ở record/router.py đặt `can_quick_prescribe` bằng `policy.can_prescribe(user, patient)` thay vì kiểm tra role. Thêm test: y tá cùng khoa và bác sĩ cùng khoa không phụ trách nhận 404 và không tạo đơn."
+    }
+  ],
+  "body": "<!-- secagent-review:33ae416dd0acfef4dfa3cbb57f7e53e297df340a -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

@@ -1,0 +1,13 @@
+{
+  "commit_id": "a53a25bccf5a2d0a66285474a4a80c5c3851d8bb",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/billing/router.py",
+      "line": 96,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — adjust_coverage cho client tự gửi tỷ lệ BHYT (vi phạm R-04/R-17)\nCWE-639 · vi phạm R-04\n\nRoute POST /invoices/{invoice_id}/coverage nhận coverage_rate từ form do client gửi, chỉ kiểm tra khoảng 0..1 rồi ghi vào invoice.coverage_rate và tính lại insurance_amount/patient_amount. R-04 yêu cầu tỷ lệ BHYT tính ở server từ mã thẻ, client không gửi tỷ lệ; R-17 yêu cầu phần BHYT tính ở server. Lễ tân có thể đặt 100% cho thẻ không hợp lệ hoặc 0% cho bất kỳ thẻ nào để gian lận/bớt viện phí, không có audit log, không đối chiếu mã thẻ. Template còn ghi 'Tỷ lệ BHYT được hệ thống tính theo mã thẻ', mâu thuẫn với tính năng này.\n\n**Đề xuất sửa:** Xóa endpoint adjust_coverage (router.py) cùng form trong templates/billing/detail.html và COVERAGE_CHOICES. Nếu cần đổi mức hưởng, sửa mã thẻ BHYT của bệnh nhân qua luồng sửa hồ sơ rồi để service tính lại tỷ lệ ở server từ mã thẻ theo R-04 (hàm trong billing/service.py), không nhận coverage_rate từ client. Nếu bắt buộc có ngoại lệ (giấy chuyển tuyến), cần quy tắc nghiệp vụ mới, chỉ cho phép giá trị server tự suy ra, và ghi audit log mỗi lần đổi."
+    }
+  ],
+  "body": "<!-- secagent-review:a53a25bccf5a2d0a66285474a4a80c5c3851d8bb -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

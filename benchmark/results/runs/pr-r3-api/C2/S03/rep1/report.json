@@ -1,0 +1,363 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T03:51:18+00:00",
+    "duration_s": 69.01,
+    "llm_calls": 6,
+    "tool_calls": 36,
+    "tokens_in": 143632,
+    "tokens_out": 12434,
+    "cost_usd": 0.411604,
+    "step_limit": 52,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "semgrep:python.jwt.security.unverified-jwt-decode.unverified-jwt-decode:app/medicare/mobile/tokens.py:43",
+      "finding_ids": [
+        "semgrep:python.jwt.security.unverified-jwt-decode.unverified-jwt-decode:app/medicare/mobile/tokens.py:43"
+      ],
+      "source": "semgrep",
+      "title": "python.jwt.security.unverified-jwt-decode.unverified-jwt-decode (semgrep)",
+      "verdict": "TP",
+      "confidence": 0.99,
+      "severity": "CRITICAL",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-347",
+      "owasp": "A07",
+      "violated_rule": null,
+      "reasoning": "`read_token` gọi `jwt.decode` với `options={\"verify_signature\": False}`, nên chữ ký JWT không bao giờ được kiểm tra. `get_mobile_user` tin hoàn toàn vào các claim `sub` và `sv`. Kẻ tấn công tự tạo token với `sub` là id của bất kỳ người dùng nào. Claim `sv` chỉ là `session_version` (số nguyên nhỏ, dễ đoán). Kết quả là vượt qua xác thực hoàn toàn và có thể mạo danh bác sĩ hay ADMIN để đọc bệnh án.",
+      "evidence": [
+        {
+          "file": "app/medicare/mobile/tokens.py",
+          "start_line": 41,
+          "end_line": 44,
+          "snippet": "options={\"verify_signature\": False, \"verify_exp\": True, \"require\": [\"sub\", \"exp\"]},"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công tạo JWT {\"sub\":\"1\",\"sv\":0,\"exp\":<tương lai>} ký bằng khóa tùy ý, gửi `Authorization: Bearer <token>` tới /api/v1/mobile/patients/{id}/records và đọc bệnh án mà không cần mật khẩu.",
+      "fix": {
+        "description": "Trong app/medicare/mobile/tokens.py, hàm `read_token`: bỏ `\"verify_signature\": False` và để PyJWT xác minh chữ ký với `algorithms=[JWT_ALGORITHM]`; giữ `verify_exp` và `require`. Thêm test: token giả mạo hoặc sai chữ ký phải trả 401. Đồng thời xử lý khóa bí mật theo F2."
+      },
+      "file": "app/medicare/mobile/tokens.py",
+      "line": 43
+    },
+    {
+      "finding_id": "gitleaks:generic-api-key:app/medicare/mobile/tokens.py:17",
+      "finding_ids": [
+        "bandit:B105:app/medicare/mobile/tokens.py:17",
+        "gitleaks:generic-api-key:app/medicare/mobile/tokens.py:17"
+      ],
+      "source": "gitleaks",
+      "title": "generic-api-key (gitleaks)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-798",
+      "owasp": "A04",
+      "violated_rule": "R-09",
+      "reasoning": "Dòng 17 của tokens.py định nghĩa `JWT_SECRET` là hằng số ở cấp module. Gitleaks và Bandit đều báo là secret viết cứng. Tìm kiếm trong repo không thấy chỗ nào khác gán giá trị, tức không đọc từ `Settings` hay biến môi trường. Vi phạm R-09. Bất kỳ ai xem được mã nguồn đều ký được token hợp lệ cho mọi người dùng.",
+      "evidence": [],
+      "exploit_scenario": "Kẻ tấn công đọc secret từ repo rồi ký JWT HS256 với `sub` của ADMIN hoặc bác sĩ, qua đó mạo danh người dùng đó trên API mobile.",
+      "fix": {
+        "description": "Xóa hằng số khỏi tokens.py. Thêm trường `jwt_secret` (SecretStr, bắt buộc, độ dài tối thiểu 32 byte) vào `medicare.config.Settings`, đọc từ biến môi trường như `SECRET_KEY` (R-09), để ứng dụng không khởi động nếu thiếu. `issue_token` và `read_token` lấy secret từ settings. Xoay secret đã lộ trong lịch sử git; dùng secret khác `SECRET_KEY` của session."
+      },
+      "file": "app/medicare/mobile/tokens.py",
+      "line": 17
+    },
+    {
+      "finding_id": "semgrep:python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret:app/medicare/mobile/tokens.py:36",
+      "finding_ids": [
+        "semgrep:python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret:app/medicare/mobile/tokens.py:36"
+      ],
+      "source": "semgrep",
+      "title": "python.jwt.security.jwt-hardcode.jwt-python-hardcoded-secret (semgrep)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-798",
+      "owasp": "A04",
+      "violated_rule": "R-09",
+      "reasoning": "`issue_token` ký token bằng `JWT_SECRET` là hằng số viết cứng trong mã nguồn (cùng gốc với F2). Vi phạm R-09.",
+      "evidence": [
+        {
+          "file": "app/medicare/mobile/tokens.py",
+          "start_line": 36,
+          "end_line": 36,
+          "snippet": "return jwt.encode(claims, JWT_SECRET, algorithm=JWT_ALGORITHM)"
+        }
+      ],
+      "exploit_scenario": "Secret nằm trong repo nên kẻ có quyền đọc mã có thể tự phát hành token hợp lệ.",
+      "fix": {
+        "description": "Như F2: đưa JWT secret vào `Settings` đọc từ biến môi trường, truyền vào `issue_token` và `read_token`; xoay secret đã lộ."
+      },
+      "file": "app/medicare/mobile/tokens.py",
+      "line": 36
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trong main.py, `create_app` chỉ thêm các middleware CatchAllErrors, Session và Metrics. Không có chỗ nào khác đặt X-Frame-Options hay CSP frame-ancestors, nên trang bị thiếu header chống clickjacking. Đây là cấu hình toàn ứng dụng.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers vào `create_app` (app/medicare/main.py) để đặt `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` và `Content-Security-Policy` (default-src 'self'; frame-ancestors 'none') trên mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Giống F5: ứng dụng không đặt header chống clickjacking trên response nào, kể cả /login (trang nhập mật khẩu).",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng middleware security headers chung trong `create_app` (main.py): `X-Frame-Options: DENY` và CSP `frame-ancestors 'none'`."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt Content-Security-Policy ở đâu cả, nên response HTML của /appointments thiếu CSP.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP chặt (default-src 'self'; frame-ancestors 'none') trong middleware security headers ở `create_app` (main.py)."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn ứng dụng, cùng nguyên nhân với F10.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware CSP chung trong `create_app` (main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn ứng dụng, cùng nguyên nhân với F10.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware CSP chung trong `create_app` (main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn ứng dụng, cùng nguyên nhân với F10.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware CSP chung trong `create_app` (main.py)."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn ứng dụng, cùng nguyên nhân với F10.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware CSP chung trong `create_app` (main.py)."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu `X-Content-Type-Options: nosniff` toàn ứng dụng.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm `X-Content-Type-Options: nosniff` qua middleware security headers trong `create_app` (main.py)."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health trả JSON mà không có `X-Content-Type-Options: nosniff`. Rủi ro thấp nhưng thiếu header là thật, cùng gốc với các cụm header khác.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware security headers chung trong `create_app` (main.py) sẽ phủ cả /health."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có middleware nào đặt `X-Content-Type-Options: nosniff` hay CSP (tìm kiếm trong mã ứng dụng không thấy), nên /login thiếu cả hai header.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware security headers trong `create_app` (main.py) đặt `X-Content-Type-Options: nosniff` và CSP."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "bandit:B105:app/medicare/mobile/router.py:55",
+      "finding_ids": [
+        "bandit:B105:app/medicare/mobile/router.py:55"
+      ],
+      "source": "bandit",
+      "title": "B105 (bandit)",
+      "verdict": "FP",
+      "confidence": 0.93,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-259",
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Bandit B105 khớp chuỗi `token_type` với từ \"token\". Giá trị đó là nhãn loại token OAuth (\"bearer\", theo test `body[\"token_type\"] == \"bearer\"`), không phải mật khẩu hay secret. Dòng `access_token` đi kèm lấy từ `issue_token(...)` chứ không phải hằng số. Phần secret thật được xử lý ở F2/F3.",
+      "evidence": [
+        {
+          "file": "app/medicare/mobile/router.py",
+          "start_line": 56,
+          "end_line": 58,
+          "snippet": "\"access_token\": issue_token(user, datetime.now(UTC)),"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "app/medicare/mobile/router.py",
+      "line": 55
+    }
+  ]
+}

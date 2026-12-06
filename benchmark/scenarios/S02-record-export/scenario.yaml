@@ -4,6 +4,6 @@ split: test
 kind: vuln
 commit_message: Xuất bệnh án ra file in (HTML hoặc văn bản) với tiêu đề in theo đơn vị
 measured_detection:  # lỗi trong đáp án mà công cụ quét bắt được trên PR benchmark (đo, không đoán)
-  scan: pr-r2-api
+  scan: pr-r3-api
   sast_sca: [S02-2]
   dast: []  # chỉ DAST bắt, SAST/SCA không bắt

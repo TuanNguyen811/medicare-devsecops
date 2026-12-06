@@ -82,8 +82,9 @@
   - mở PR `[Bench] <ID> · <commit message>` kế tiếp khi GitHub Actions còn dưới 30 job đang chờ hoặc đang chạy;
   - khi lượt chạy xong thì thu SARIF, `scan_views`, quyết định thật của pipeline (`pipeline.json`) và artifact `agent-report` (report, trace) cùng `timing.json`; chạy tiếp được từ chỗ dừng;
   - lấy code của PR theo commit HEAD (ref `pull/<n>/head` không phải lúc nào cũng còn), và phiên bản agent là cây `agent/` tại commit đó.
-- [x] Chạy `--tag r2-api`: 35 PR `[Bench]` (#86–#121 trừ #96), mỗi PR một lượt agent, cùng cây `agent/` `8ebc63f`; kết quả ở `benchmark/results/scans/pr-r2-api/` và `benchmark/results/runs/pr-r2-api/C2/`.
-- [x] `evaluate.py --scan pr-r2-api --select test` và `--select dev` → `benchmark/results/summary/pr-r2-api-test/`, `pr-r2-api-dev/`; quyết định gate tính lại khớp quyết định thật của pipeline trên cả 35 PR; trace của 35 lượt không có lần đọc đáp án nào.
+- [x] Job `ai-security-agent` đọc bản code do `security/review/review_tree.py` dựng (không có `benchmark/`, `docs/` trừ quy tắc R-xx, `README.md`), PR #124.
+- [x] Chạy `--tag r3-api`: 35 PR `[Bench]` (#125–#159), mỗi PR một lượt agent, cùng cây `agent/` `9c018be`; kết quả ở `benchmark/results/scans/pr-r3-api/` và `benchmark/results/runs/pr-r3-api/C2/`. S13: chạy lại các job lỗi một lần do Docker Hub trả 502.
+- [x] `evaluate.py --scan pr-r3-api --select test` và `--select dev` → `benchmark/results/summary/pr-r3-api-test/`, `pr-r3-api-dev/`; quyết định gate tính lại khớp quyết định thật của pipeline trên cả 35 PR; log CI xác nhận cả 35 job agent chạy trên bản code đã dựng; chạy lại 196 lần gọi công cụ trên bản code đó, không kết quả nào chứa nội dung của benchmark.
 - [x] Báo cáo `docs/benchmark-results.md`:
   - precision, recall, F1 của C1, C1+DAST, C2 (chặt và lỏng), theo nhóm pattern/logic và nhóm đo được;
   - quyết định gate cấp PR; báo nhầm trên mồi nhử, PR sạch và bản gốc;

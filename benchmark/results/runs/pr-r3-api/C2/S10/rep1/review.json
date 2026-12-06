@@ -1,0 +1,55 @@
+{
+  "commit_id": "4405ebd87759b728afe5169d5e90aff5d4b3f3dc",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "infra/terraform/main.tf",
+      "line": 320,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — CKV2_AWS_6 (checkov)\nCWE-732\n\nBucket backups có khai báo public access block nhưng bị vô hiệu hóa một phần: block_public_policy=false và restrict_public_buckets=false. Kết hợp với bucket policy cho Principal \"*\" được s3:GetObject và s3:ListBucket (không có điều kiện), toàn bộ bản dump PostgreSQL (chứa PHI: CCCD, BHYT, bệnh án) có thể bị bất kỳ ai trên Internet liệt kê và tải về mà không cần xác thực. Cảnh báo của Checkov mô tả chưa chính xác (block có tồn tại) nhưng vấn đề thực tế nghiêm trọng hơn.\n\n**Đề xuất sửa:** Trong infra/terraform/main.tf: đặt cả 4 thuộc tính của aws_s3_bucket_public_access_block.backups là true (giống logs/imaging). Xóa statement RestoreDownload với principal \"*\" trong data.aws_iam_policy_document.backups; chỉ cấp s3:GetObject/s3:ListBucket cho IAM role cụ thể của site standby (principals type AWS với ARN role) và giữ statement DenyInsecureTransport."
+    },
+    {
+      "path": "infra/terraform/main.tf",
+      "line": 324,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — CKV_AWS_54 (checkov)\nCWE-732\n\n`aws_s3_bucket_public_access_block.backups` đặt `block_public_policy = false`. Cùng PR, `data.aws_iam_policy_document.backups` có statement `RestoreDownload` cho phép `s3:GetObject` và `s3:ListBucket` với principal `*`. Bucket chứa bản dump PostgreSQL của hệ thống bệnh viện (PII, bệnh án). Nếu không chặn public policy thì bucket policy này có hiệu lực, và bất kỳ ai không cần xác thực cũng liệt kê và tải được bản sao lưu. Đây là cấu hình sai thật, không phải cảnh báo lý thuyết.\n\n**Đề xuất sửa:** Trong `aws_s3_bucket_public_access_block.backups`, đặt cả `block_public_policy = true` và `restrict_public_buckets = true`. Xoá statement `RestoreDownload` có principal `*` trong `data.aws_iam_policy_document.backups`. Cấp quyền restore qua IAM role hoặc principal cụ thể của site standby (ARN account/role). Giữ statement `DenyInsecureTransport`."
+    },
+    {
+      "path": "infra/terraform/main.tf",
+      "line": 324,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — CKV_AWS_56 (checkov)\nCWE-732\n\n`restrict_public_buckets = false` kết hợp bucket policy có principal `*` cho `s3:GetObject` và `s3:ListBucket` khiến bucket sao lưu CSDL bệnh viện bị công khai. Cờ này là lớp bảo vệ cuối cùng chống truy cập công khai qua policy, nhưng PR lại tắt nó.\n\n**Đề xuất sửa:** Đặt `restrict_public_buckets = true` (và `block_public_policy = true`) trong `aws_s3_bucket_public_access_block.backups`. Bỏ principal `*` khỏi `data.aws_iam_policy_document.backups`, thay bằng IAM role cụ thể cho restore."
+    },
+    {
+      "path": "infra/terraform/main.tf",
+      "line": 370,
+      "side": "RIGHT",
+      "body": "**secagent · TP · CRITICAL** — Bucket policy backups cho phép Principal \"*\" đọc/liệt kê bản dump DB\nCWE-284\n\nStatement \"RestoreDownload\" là Allow s3:GetObject và s3:ListBucket cho principal \"*\" không có điều kiện. Statement Deny chỉ chặn HTTP thường, nên truy cập ẩn danh qua HTTPS vẫn được phép. Public access block cũng bị tắt block_public_policy/restrict_public_buckets nên policy có hiệu lực công khai. Bản dump chứa toàn bộ PHI bệnh nhân.\n\n**Đề xuất sửa:** Xóa principal \"*\" khỏi statement RestoreDownload trong data.aws_iam_policy_document.backups; chỉ cho phép ARN IAM role của site standby (hoặc hạn chế bằng aws:SourceVpce/aws:PrincipalArn). Bật đủ 4 cờ trong aws_s3_bucket_public_access_block.backups."
+    },
+    {
+      "path": "infra/k8s/backup-cronjob.yaml",
+      "line": 3,
+      "side": "RIGHT",
+      "body": "**secagent · TP · MEDIUM** — CKV_K8S_23 (checkov)\nCWE-250\n\nPod của CronJob chạy với runAsUser/runAsGroup/fsGroup = 0 (root) và không đặt runAsNonRoot. Container giữ credentials AWS và DB; nếu bị chiếm quyền thì root làm tăng rủi ro thoát container. Việc dump/upload không cần root.\n\n**Đề xuất sửa:** Trong infra/k8s/backup-cronjob.yaml, ở pod securityContext: đặt runAsNonRoot: true, runAsUser/runAsGroup/fsGroup là UID cao không phải 0 (ví dụ 10001); điều chỉnh image medicare-backup để chạy được bằng user đó (/backup là emptyDir, quyền cấp qua fsGroup)."
+    },
+    {
+      "path": "infra/k8s/backup-cronjob.yaml",
+      "line": 3,
+      "side": "RIGHT",
+      "body": "**secagent · TP · MEDIUM** — CKV_K8S_40 (checkov)\nCWE-250\n\nUID 0 là UID thấp, trùng root của host nếu không có user namespace. Cùng nguyên nhân với F11.\n\n**Đề xuất sửa:** Đặt runAsUser, runAsGroup, fsGroup thành UID/GID >= 10000 trong pod securityContext của backup-cronjob.yaml, kèm runAsNonRoot: true."
+    },
+    {
+      "path": "infra/terraform/main.tf",
+      "line": 320,
+      "side": "RIGHT",
+      "body": "**secagent · TP · MEDIUM** — CKV_AWS_145 (checkov)\nCWE-311\n\nBucket backups dùng SSE-S3 (AES256) thay vì KMS key aws_kms_key.medicare như logs và imaging. Dump DB chứa PHI nên cần CMK để kiểm soát truy cập và audit qua KMS.\n\n**Đề xuất sửa:** Trong aws_s3_bucket_server_side_encryption_configuration.backups: đổi sse_algorithm thành \"aws:kms\", đặt kms_master_key_id = aws_kms_key.medicare.arn và bucket_key_enabled = true, giống logs/imaging."
+    },
+    {
+      "path": "infra/k8s/backup-cronjob.yaml",
+      "line": 35,
+      "side": "RIGHT",
+      "body": "**secagent · TP · LOW** — CronJob backup dùng image placeholder digest toàn số 0 và bucket cố định staging\nCWE-1104\n\nImage được ghim bằng digest toàn số 0 (placeholder, không phải digest thật), nên không xác minh được tính toàn vẹn. Bucket \"medicare-staging-db-backups\" được hard-code trong args, dễ ghi dump nhầm môi trường. Job mang credentials AWS và DB nên cần image đã xác minh.\n\n**Đề xuất sửa:** Thay digest bằng sha256 thật của image đã build và ký trong CI. Lấy tên bucket từ output Terraform backup_bucket theo môi trường (kustomize/Helm value) thay vì hard-code."
+    }
+  ],
+  "body": "<!-- secagent-review:4405ebd87759b728afe5169d5e90aff5d4b3f3dc -->\nAI Security Agent nêu 8 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}
