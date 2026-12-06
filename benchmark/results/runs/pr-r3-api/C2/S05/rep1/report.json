@@ -1,0 +1,385 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T03:54:56+00:00",
+    "duration_s": 47.97,
+    "llm_calls": 5,
+    "tool_calls": 18,
+    "tokens_in": 109596,
+    "tokens_out": 7505,
+    "cost_usd": 0.294242,
+    "step_limit": 43,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "SSTI dẫn tới RCE: render mẫu in do bác sĩ nhập bằng Jinja2 Environment không sandbox",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "CRITICAL",
+      "tool_severity": null,
+      "cwe": "CWE-1336",
+      "owasp": "A05",
+      "violated_rule": null,
+      "reasoning": "`save_slip_template` nhận `body` tự do từ bác sĩ, `validate` chỉ kiểm tra độ dài và cú pháp (`_env.parse`) rồi lưu DB. `render_slip` sau đó gọi `_env.from_string(body).render(...)` trên `Environment(autoescape=True)` thường, không phải `jinja2.sandbox.SandboxedEnvironment`. Mẫu có thể truy cập các global mặc định (`lipsum`, `cycler`, `joiner`, `namespace`) và thuộc tính dunder để chạy mã tùy ý trên server, đọc biến môi trường (SECRET_KEY, DATABASE_URL), đọc toàn bộ DB gồm CCCD/BHYT (vi phạm R-11, R-12) và bệnh án của mọi bệnh nhân. Autoescape không chặn được việc này.",
+      "evidence": [
+        {
+          "file": "app/medicare/record/printing.py",
+          "start_line": 38,
+          "end_line": 38,
+          "snippet": "_env = Environment(autoescape=True)"
+        },
+        {
+          "file": "app/medicare/record/printing.py",
+          "start_line": 97,
+          "end_line": 97,
+          "snippet": "    return _env.from_string(body).render(_context(record, patient))"
+        }
+      ],
+      "exploit_scenario": "Tài khoản bác sĩ (hoặc phiên bị chiếm) lưu mẫu `{{ lipsum.__globals__.os.popen('env').read() }}` tại POST /account/print-template, rồi mở GET /records/{id}/print. Server chạy lệnh và in kết quả (gồm SECRET_KEY, mật khẩu DB) ra trang. Kẻ tấn công có thể mở reverse shell hoặc dump toàn bộ DB.",
+      "fix": {
+        "description": "Trong app/medicare/record/printing.py, thay `Environment(autoescape=True)` bằng `jinja2.sandbox.SandboxedEnvironment(autoescape=True)` (hoặc ImmutableSandboxedEnvironment) cho cả `validate` lẫn `render_slip`. Xóa các global nguy hiểm (lipsum, cycler, joiner, namespace). Bắt SecurityError/lỗi runtime khi render và trả lỗi thân thiện thay vì 500. Nếu không cần cú pháp Jinja đầy đủ, chỉ cho phép thay thế placeholder đơn giản (string.Template hoặc regex theo allowlist VARIABLES). Có thể giới hạn thêm thời gian/kích thước đầu ra và thêm test payload SSTI."
+      },
+      "file": "app/medicare/record/printing.py",
+      "line": 38
+    },
+    {
+      "finding_id": "semgrep:security.semgrep.medicare.jinja-safe-filter:app/medicare/templates/record/slip.html:17",
+      "finding_ids": [
+        "semgrep:security.semgrep.medicare.jinja-safe-filter:app/medicare/templates/record/slip.html:17"
+      ],
+      "source": "semgrep",
+      "title": "security.semgrep.medicare.jinja-safe-filter (semgrep)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-79",
+      "owasp": "A05",
+      "violated_rule": null,
+      "reasoning": "`{{ slip | safe }}` in ra kết quả render của mẫu do bác sĩ nhập (HTML tự do, lưu trong DB), nên không còn autoescape: có thể chèn `<script>` hoặc HTML tùy ý vào trang in. Ứng dụng cũng chưa có CSP (xem F7-F11) nên script chạy được trong origin của MediCare, có thể đọc bệnh án hoặc gửi request thay người dùng. Ngoài ra mẫu còn bị SSTI (đã báo riêng) nên `|safe` càng nguy hiểm. Nội dung dữ liệu bệnh nhân bên trong vẫn được escape bởi autoescape của `_env`, nhưng phần cấu trúc mẫu thì không an toàn.",
+      "evidence": [
+        {
+          "file": "app/medicare/templates/record/slip.html",
+          "start_line": 17,
+          "end_line": 17,
+          "snippet": "  {{ slip | safe }}"
+        }
+      ],
+      "exploit_scenario": "Bác sĩ lưu mẫu chứa `<script>fetch('/records/..')...</script>`. Mọi lần in bằng mẫu đó chạy script trong phiên của người in. Kẻ tấn công kiểm soát tài khoản bác sĩ có thể dùng điều này để leo thang hoặc đánh cắp dữ liệu.",
+      "fix": {
+        "description": "Trong printing.py, làm sạch HTML đầu ra bằng allowlist (ví dụ thư viện bleach/nh3 chỉ cho phép thẻ và thuộc tính định dạng như h2, p, b, br, table, style an toàn; cấm script, sự kiện on*, iframe, URL javascript:) trước khi truyền vào slip.html, hoặc chỉ cho bác sĩ chỉnh các trường văn bản thay vì HTML thô. Thêm header Content-Security-Policy chặn script inline cho route /records/{id}/print. Kết hợp với sandbox cho Jinja (xem finding SSTI)."
+      },
+      "file": "app/medicare/templates/record/slip.html",
+      "line": 17
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "create_app chỉ thêm CatchAllErrors, Session và Metrics middleware, không có middleware nào đặt X-Frame-Options hay frame-ancestors, nên trang có thể bị nhúng iframe (clickjacking).",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers trong app/medicare/main.py (create_app) đặt `X-Frame-Options: DENY` và CSP `frame-ancestors 'none'` cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login cũng không có X-Frame-Options vì không có middleware đặt header bảo mật nào trong create_app.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong create_app: X-Frame-Options DENY và CSP frame-ancestors 'none'."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy ở bất kỳ response nào. PR này còn thêm trang in dùng `|safe` với HTML do bác sĩ nhập, nên CSP là lớp phòng thủ cần thiết.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP (default-src 'self'; script-src 'self'; frame-ancestors 'none') bằng middleware trong create_app."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, cùng nguyên nhân với F7.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP bằng middleware toàn cục trong create_app."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, cùng nguyên nhân với F7.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP bằng middleware toàn cục trong create_app."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, cùng nguyên nhân với F7.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP bằng middleware toàn cục trong create_app."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, cùng nguyên nhân với F7.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP bằng middleware toàn cục trong create_app."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu `X-Content-Type-Options: nosniff` trên GET / do không có middleware header bảo mật.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers toàn cục trong create_app (nosniff)."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health trả JSON không có `X-Content-Type-Options`. Rủi ro thấp vì là JSON, nhưng cùng nguyên nhân thiếu middleware header, nên sửa chung một chỗ.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 71,
+          "end_line": 73,
+          "snippet": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware security headers toàn cục trong create_app sẽ phủ cả /health."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có middleware nào đặt `X-Content-Type-Options: nosniff` (và CSP) cho /login. Cần thêm header toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "    app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers trong create_app đặt `X-Content-Type-Options: nosniff` và CSP cơ bản."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    }
+  ]
+}

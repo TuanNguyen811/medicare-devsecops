@@ -49,13 +49,13 @@ pull_request → main
   - Trong chế độ này, gate tin vào máy của người review: khi chính `AGENT_REPORT_AUTHOR` mở PR, họ gửi được bất kỳ kết luận nào. Vì vậy chế độ này không phải lớp kiểm soát độc lập, và chỉ dùng để thử.
 - Agent lỗi không làm đỏ pipeline: job quality-gate chỉ bắt buộc build-test, 6 job quét và `dast` thành công. Thiếu `report.json` hoặc mã thoát khác 0 thì gate quay về `traditional`.
 
-**Thời gian đo được** (PR #86, lượt chạy 47100828436, `anthropic` / `claude-sonnet-5-5`):
+**Thời gian đo được** (PR #125, lượt chạy 47533604105, `anthropic` / `claude-sonnet-5-5`; PR này chạy một mình nên không phải chờ runner):
 
 | Job | build-test | codeql | semgrep | bandit | trivy | gitleaks | checkov+zizmor | dast-zap (5 vai trò) | dast | ai-security-agent | gate | agent-comment |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Giây | 53 | 52 | 24 | 18 | 21 | 17 | 38 | 196–218 | 16 | 71 | 12 | 8 |
+| Giây | 65 | 50 | 31 | 22 | 27 | 23 | 40 | 209–223 | 17 | 71 | 15 | 7 |
 
-Các job quét và DAST chạy song song; DAST là chặng dài nhất. Đường găng (`dast-zap` dài nhất → `dast` → `ai-security-agent` → `quality-gate`) khoảng 317 giây, tức 5,3 phút, trong mục tiêu ≤ 15 phút của spec (mục 3.6). Cả lượt chạy này mất 524 giây vì phải chờ runner trống: lúc đó các PR benchmark khác cũng đang chạy. Job `ai-security-agent` gồm cài môi trường và phần AI; riêng phần AI mất trung bình 43,5 giây mỗi PR ([`benchmark-results.md`](benchmark-results.md), RQ3).
+Các job quét và DAST chạy song song; DAST là chặng dài nhất. Cả lượt chạy mất 337 giây, tức 5,6 phút, trong mục tiêu ≤ 15 phút của spec (mục 3.6). Job `ai-security-agent` gồm dựng bản code cho agent, cài môi trường và phần AI; riêng phần AI mất trung bình 51 giây mỗi PR ([`benchmark-results.md`](benchmark-results.md), RQ3).
 
 ## Quality gate
 
@@ -144,7 +144,7 @@ Mọi lần chạy `main-ci` đều ký image, nhưng chứng chỉ ghi rõ work
      - Ba công cụ cùng chỉ một dòng. Ở chế độ `ai-assisted`, Agent gộp ba phát hiện này thành một cụm và đưa ra một kết luận (`finding_ids` có 3 id).
      - Bandit đánh giá thấp lỗi SQL injection rõ ràng này.
      - Rule tự viết không bắt được dạng có biến trung gian (`sql = f"..."; text(sql)`). Dạng đó được dùng trong benchmark để đo phần Agent bổ sung so với công cụ quét.
-3. **Pipeline đầy đủ có AI:** 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) và 35 PR benchmark (#86–#121 trừ #96) chạy toàn bộ pipeline ở chế độ `ai-assisted`. Kết quả và phân tích ở [`benchmark-results.md`](benchmark-results.md).
+3. **Pipeline đầy đủ có AI:** 5 PR trưng bày `[Demo 1]`–`[Demo 5]` (#20, #22–#25) và 35 PR benchmark (#125–#159) chạy toàn bộ pipeline ở chế độ `ai-assisted`. Kết quả và phân tích ở [`benchmark-results.md`](benchmark-results.md).
 
 ## Chạy công cụ quét trên máy
 

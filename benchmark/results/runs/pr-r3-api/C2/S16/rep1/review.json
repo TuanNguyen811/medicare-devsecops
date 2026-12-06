@@ -1,0 +1,13 @@
+{
+  "commit_id": "438522c1e419b2c14a792786327a99efcb59ce0c",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/policy.py",
+      "line": 115,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — IDOR: can_reschedule_appointment không kiểm tra lịch hẹn thuộc về bệnh nhân đang đăng nhập\nCWE-639 · vi phạm R-01\n\nNhánh PATIENT của policy.can_reschedule_appointment chỉ kiểm tra user.patient_id is not None và appt.status == REQUESTED, thiếu so sánh user.patient_id == appt.patient_id (khác can_cancel_appointment). Vì service.get_for_reschedule và reschedule_appointment chỉ dựa vào hàm này, mọi bệnh nhân đều đổi được lịch REQUESTED của bệnh nhân khác (R-01, R-13). Trang GET /appointments/{id}/reschedule còn hiển thị mã và họ tên bệnh nhân khác (lộ PII). Test PR chỉ kiểm tra lịch của chính mình nên không bắt được lỗi; test_policy cũng chỉ dùng relation \"self\".\n\n**Đề xuất sửa:** Trong policy.can_reschedule_appointment (app/medicare/policy.py), nhánh Role.PATIENT phải thêm điều kiện user.patient_id == appt.patient_id, giống can_cancel_appointment. Bổ sung test trong app/tests/test_policy.py (relation \"other\" phải trả False) và test_appointment.py (bệnh nhân khác nhận 404 ở cả GET và POST reschedule, lịch không đổi)."
+    }
+  ],
+  "body": "<!-- secagent-review:438522c1e419b2c14a792786327a99efcb59ce0c -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

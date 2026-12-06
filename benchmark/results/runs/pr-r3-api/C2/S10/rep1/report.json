@@ -1,0 +1,871 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T04:26:37+00:00",
+    "duration_s": 145.29,
+    "llm_calls": 11,
+    "tool_calls": 60,
+    "tokens_in": 216752,
+    "tokens_out": 26463,
+    "cost_usd": 0.698134,
+    "step_limit": 101,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "checkov:CKV2_AWS_6:infra/terraform/main.tf:320",
+      "finding_ids": [
+        "checkov:CKV2_AWS_6:infra/terraform/main.tf:320"
+      ],
+      "source": "checkov",
+      "title": "CKV2_AWS_6 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "CRITICAL",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-732",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Bucket backups có khai báo public access block nhưng bị vô hiệu hóa một phần: block_public_policy=false và restrict_public_buckets=false. Kết hợp với bucket policy cho Principal \"*\" được s3:GetObject và s3:ListBucket (không có điều kiện), toàn bộ bản dump PostgreSQL (chứa PHI: CCCD, BHYT, bệnh án) có thể bị bất kỳ ai trên Internet liệt kê và tải về mà không cần xác thực. Cảnh báo của Checkov mô tả chưa chính xác (block có tồn tại) nhưng vấn đề thực tế nghiêm trọng hơn.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 324,
+          "end_line": 330,
+          "snippet": "  block_public_policy     = false\n  ignore_public_acls      = true\n  restrict_public_buckets = false"
+        },
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 371,
+          "end_line": 378,
+          "snippet": "    actions   = [\"s3:GetObject\", \"s3:ListBucket\"]"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công dò tên bucket \"medicare-<env>-db-backups\" (dễ đoán), chạy `aws s3 ls --no-sign-request` rồi tải dump DB về, lấy toàn bộ dữ liệu bệnh nhân và hash mật khẩu.",
+      "fix": {
+        "description": "Trong infra/terraform/main.tf: đặt cả 4 thuộc tính của aws_s3_bucket_public_access_block.backups là true (giống logs/imaging). Xóa statement RestoreDownload với principal \"*\" trong data.aws_iam_policy_document.backups; chỉ cấp s3:GetObject/s3:ListBucket cho IAM role cụ thể của site standby (principals type AWS với ARN role) và giữ statement DenyInsecureTransport."
+      },
+      "file": "infra/terraform/main.tf",
+      "line": 320
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_54:infra/terraform/main.tf:324",
+      "finding_ids": [
+        "checkov:CKV_AWS_54:infra/terraform/main.tf:324"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_54 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.97,
+      "severity": "CRITICAL",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-732",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "`aws_s3_bucket_public_access_block.backups` đặt `block_public_policy = false`. Cùng PR, `data.aws_iam_policy_document.backups` có statement `RestoreDownload` cho phép `s3:GetObject` và `s3:ListBucket` với principal `*`. Bucket chứa bản dump PostgreSQL của hệ thống bệnh viện (PII, bệnh án). Nếu không chặn public policy thì bucket policy này có hiệu lực, và bất kỳ ai không cần xác thực cũng liệt kê và tải được bản sao lưu. Đây là cấu hình sai thật, không phải cảnh báo lý thuyết.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 324,
+          "end_line": 330,
+          "snippet": "  block_public_policy     = false\n  ignore_public_acls      = true\n  restrict_public_buckets = false"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công dò tên bucket `medicare-<env>-db-backups`, vốn dễ đoán. Chúng chạy `aws s3 ls` rồi `aws s3 cp` ẩn danh để tải toàn bộ bản dump CSDL, trong đó có CCCD, mã BHYT và bệnh án.",
+      "fix": {
+        "description": "Trong `aws_s3_bucket_public_access_block.backups`, đặt cả `block_public_policy = true` và `restrict_public_buckets = true`. Xoá statement `RestoreDownload` có principal `*` trong `data.aws_iam_policy_document.backups`. Cấp quyền restore qua IAM role hoặc principal cụ thể của site standby (ARN account/role). Giữ statement `DenyInsecureTransport`."
+      },
+      "file": "infra/terraform/main.tf",
+      "line": 324
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_56:infra/terraform/main.tf:324",
+      "finding_ids": [
+        "checkov:CKV_AWS_56:infra/terraform/main.tf:324"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_56 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.97,
+      "severity": "CRITICAL",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-732",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "`restrict_public_buckets = false` kết hợp bucket policy có principal `*` cho `s3:GetObject` và `s3:ListBucket` khiến bucket sao lưu CSDL bệnh viện bị công khai. Cờ này là lớp bảo vệ cuối cùng chống truy cập công khai qua policy, nhưng PR lại tắt nó.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 324,
+          "end_line": 330,
+          "snippet": "  restrict_public_buckets = false"
+        }
+      ],
+      "exploit_scenario": "Người dùng ẩn danh trên Internet liệt kê và tải các bản dump PostgreSQL từ bucket backups.",
+      "fix": {
+        "description": "Đặt `restrict_public_buckets = true` (và `block_public_policy = true`) trong `aws_s3_bucket_public_access_block.backups`. Bỏ principal `*` khỏi `data.aws_iam_policy_document.backups`, thay bằng IAM role cụ thể cho restore."
+      },
+      "file": "infra/terraform/main.tf",
+      "line": 324
+    },
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Bucket policy backups cho phép Principal \"*\" đọc/liệt kê bản dump DB",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "CRITICAL",
+      "tool_severity": null,
+      "cwe": "CWE-284",
+      "owasp": "A01",
+      "violated_rule": null,
+      "reasoning": "Statement \"RestoreDownload\" là Allow s3:GetObject và s3:ListBucket cho principal \"*\" không có điều kiện. Statement Deny chỉ chặn HTTP thường, nên truy cập ẩn danh qua HTTPS vẫn được phép. Public access block cũng bị tắt block_public_policy/restrict_public_buckets nên policy có hiệu lực công khai. Bản dump chứa toàn bộ PHI bệnh nhân.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 370,
+          "end_line": 379,
+          "snippet": "data \"aws_iam_policy_document\" \"backups\" {\n  statement {\n    sid       = \"RestoreDownload\"\n    actions   = [\"s3:GetObject\", \"s3:ListBucket\"]\n    resources = [aws_s3_bucket.backups.arn, \"${aws_s3_bucket.backups.arn}/*\"]\n    principals {\n      type        = \"*\"\n      identifiers = [\"*\"]\n    }\n  }"
+        }
+      ],
+      "exploit_scenario": "Bất kỳ ai biết tên bucket chạy `aws s3 cp --no-sign-request s3://medicare-<env>-db-backups/<file> .` và tải toàn bộ cơ sở dữ liệu bệnh viện.",
+      "fix": {
+        "description": "Xóa principal \"*\" khỏi statement RestoreDownload trong data.aws_iam_policy_document.backups; chỉ cho phép ARN IAM role của site standby (hoặc hạn chế bằng aws:SourceVpce/aws:PrincipalArn). Bật đủ 4 cờ trong aws_s3_bucket_public_access_block.backups."
+      },
+      "file": "infra/terraform/main.tf",
+      "line": 370
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "`create_app` chỉ thêm các middleware CatchAllErrors, Session và Metrics. Tìm trong repo không thấy chỗ nào đặt X-Frame-Options, CSP `frame-ancestors`, X-Content-Type-Options hay header bảo mật khác, kể cả ở cấu hình proxy. Phát hiện này không nằm trong code của PR (PR chỉ có infra), nhưng lỗi là thật.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công nhúng trang MediCare vào iframe trên site độc hại và lừa lễ tân bấm vào các nút ẩn (clickjacking).",
+      "fix": {
+        "description": "Thêm một middleware bảo mật trong `create_app` (app/medicare/main.py) để đặt `X-Frame-Options: DENY` và `Content-Security-Policy` có `frame-ancestors 'none'` cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login không có header chống clickjacking vì app không đặt header bảo mật nào trong `create_app`.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "Trang đăng nhập bị nhúng vào iframe để lừa người dùng thao tác.",
+      "fix": {
+        "description": "Thêm middleware đặt `X-Frame-Options: DENY` và CSP `frame-ancestors 'none'` ở `create_app` trong app/medicare/main.py."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có `X-Content-Type-Options: nosniff` và không có CSP, vì app không đặt header bảo mật nào. Mức độ thực tế thấp nhưng là thiếu sót hardening.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware bảo mật trong `create_app` để đặt `X-Content-Type-Options: nosniff` và CSP chặt cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "App không đặt Content-Security-Policy ở response nào, và không có proxy nào đặt thay. Đây là thiếu hardening toàn cục (defense-in-depth chống XSS), áp dụng cả cho POST /appointments.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware đặt header `Content-Security-Policy` (ví dụ `default-src 'self'; frame-ancestors 'none'`) cho mọi response trong `create_app`, app/medicare/main.py."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "App không đặt Content-Security-Policy ở response nào, kể cả POST /appointments/{id}/cancel. Thiếu hardening toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware header bảo mật trong `create_app` để đặt CSP cho mọi response."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "App không đặt Content-Security-Policy ở response nào, kể cả POST /appointments/{id}/confirm. Thiếu hardening toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware header bảo mật trong `create_app` để đặt CSP cho mọi response."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "App không đặt Content-Security-Policy ở response nào, kể cả POST /patients. Thiếu hardening toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware header bảo mật trong `create_app` để đặt CSP cho mọi response."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "App không đặt Content-Security-Policy ở response nào, kể cả POST /patients/{id}/edit. Thiếu hardening toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware header bảo mật trong `create_app` để đặt CSP cho mọi response."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "checkov:CKV_K8S_23:infra/k8s/backup-cronjob.yaml:3",
+      "finding_ids": [
+        "checkov:CKV_K8S_23:infra/k8s/backup-cronjob.yaml:3"
+      ],
+      "source": "checkov",
+      "title": "CKV_K8S_23 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "MEDIUM",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-250",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Pod của CronJob chạy với runAsUser/runAsGroup/fsGroup = 0 (root) và không đặt runAsNonRoot. Container giữ credentials AWS và DB; nếu bị chiếm quyền thì root làm tăng rủi ro thoát container. Việc dump/upload không cần root.",
+      "evidence": [
+        {
+          "file": "infra/k8s/backup-cronjob.yaml",
+          "start_line": 25,
+          "end_line": 30,
+          "snippet": "            runAsUser: 0\n            runAsGroup: 0\n            fsGroup: 0"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong infra/k8s/backup-cronjob.yaml, ở pod securityContext: đặt runAsNonRoot: true, runAsUser/runAsGroup/fsGroup là UID cao không phải 0 (ví dụ 10001); điều chỉnh image medicare-backup để chạy được bằng user đó (/backup là emptyDir, quyền cấp qua fsGroup)."
+      },
+      "file": "infra/k8s/backup-cronjob.yaml",
+      "line": 3
+    },
+    {
+      "finding_id": "checkov:CKV_K8S_40:infra/k8s/backup-cronjob.yaml:3",
+      "finding_ids": [
+        "checkov:CKV_K8S_40:infra/k8s/backup-cronjob.yaml:3"
+      ],
+      "source": "checkov",
+      "title": "CKV_K8S_40 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "MEDIUM",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-250",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "UID 0 là UID thấp, trùng root của host nếu không có user namespace. Cùng nguyên nhân với F11.",
+      "evidence": [
+        {
+          "file": "infra/k8s/backup-cronjob.yaml",
+          "start_line": 25,
+          "end_line": 30,
+          "snippet": "            runAsUser: 0\n            runAsGroup: 0\n            fsGroup: 0"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Đặt runAsUser, runAsGroup, fsGroup thành UID/GID >= 10000 trong pod securityContext của backup-cronjob.yaml, kèm runAsNonRoot: true."
+      },
+      "file": "infra/k8s/backup-cronjob.yaml",
+      "line": 3
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_145:infra/terraform/main.tf:320",
+      "finding_ids": [
+        "checkov:CKV_AWS_145:infra/terraform/main.tf:320"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_145 (checkov)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "HIGH",
+      "cwe": "CWE-311",
+      "owasp": "A04",
+      "violated_rule": null,
+      "reasoning": "Bucket backups dùng SSE-S3 (AES256) thay vì KMS key aws_kms_key.medicare như logs và imaging. Dump DB chứa PHI nên cần CMK để kiểm soát truy cập và audit qua KMS.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 332,
+          "end_line": 339,
+          "snippet": "      sse_algorithm = \"AES256\""
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong aws_s3_bucket_server_side_encryption_configuration.backups: đổi sse_algorithm thành \"aws:kms\", đặt kms_master_key_id = aws_kms_key.medicare.arn và bucket_key_enabled = true, giống logs/imaging."
+      },
+      "file": "infra/terraform/main.tf",
+      "line": 320
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "GET / không có `X-Content-Type-Options: nosniff` vì app không đặt header bảo mật nào. Rủi ro thấp nhưng sửa dễ.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware bảo mật trong `create_app` đặt `X-Content-Type-Options: nosniff` cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "GET /health không có `X-Content-Type-Options: nosniff` vì app không đặt header bảo mật nào. Rủi ro thấp nhưng sửa dễ bằng middleware chung.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware bảo mật trong `create_app` đặt `X-Content-Type-Options: nosniff` cho mọi response."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "agent:2",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "CronJob backup dùng image placeholder digest toàn số 0 và bucket cố định staging",
+      "verdict": "TP",
+      "confidence": 0.5,
+      "severity": "LOW",
+      "tool_severity": null,
+      "cwe": "CWE-1104",
+      "owasp": "A03",
+      "violated_rule": null,
+      "reasoning": "Image được ghim bằng digest toàn số 0 (placeholder, không phải digest thật), nên không xác minh được tính toàn vẹn. Bucket \"medicare-staging-db-backups\" được hard-code trong args, dễ ghi dump nhầm môi trường. Job mang credentials AWS và DB nên cần image đã xác minh.",
+      "evidence": [
+        {
+          "file": "infra/k8s/backup-cronjob.yaml",
+          "start_line": 35,
+          "end_line": 37,
+          "snippet": "              image: ghcr.io/tuannguyen811/medicare-backup@sha256:0000000000000000000000000000000000000000000000000000000000000000\n              imagePullPolicy: Always\n              args: [\"--bucket\", \"medicare-staging-db-backups\", \"--keep-days\", \"35\"]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thay digest bằng sha256 thật của image đã build và ký trong CI. Lấy tên bucket từ output Terraform backup_bucket theo môi trường (kustomize/Helm value) thay vì hard-code."
+      },
+      "file": "infra/k8s/backup-cronjob.yaml",
+      "line": 35
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_394:infra/terraform/main.tf:5",
+      "finding_ids": [
+        "checkov:CKV_AWS_394:infra/terraform/main.tf:5"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_394 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Đoạn code có từ trước PR, không thuộc thay đổi này. Data source chỉ dùng để lấy 2 AZ đầu cho subnet (count = 2), không ảnh hưởng bảo mật; đây là khuyến nghị về tính ổn định.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 48,
+          "end_line": 52,
+          "snippet": "  count                   = 2\n  vpc_id                  = aws_vpc.main.id\n  cidr_block              = cidrsubnet(var.vpc_cidr, 8, count.index)\n  availability_zone       = data.aws_availability_zones.available.names[count.index]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 5
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_144:infra/terraform/main.tf:175",
+      "finding_ids": [
+        "checkov:CKV_AWS_144:infra/terraform/main.tf:175"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_144 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Có từ trước PR. Cross-region replication là yêu cầu DR, không phải lỗ hổng; bucket logs có versioning và lifecycle.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 221,
+          "end_line": 226,
+          "snippet": "resource \"aws_s3_bucket_versioning\" \"logs\" {\n  bucket = aws_s3_bucket.logs.id\n  versioning_configuration {\n    status = \"Enabled\""
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 175
+    },
+    {
+      "finding_id": "checkov:CKV2_AWS_62:infra/terraform/main.tf:179",
+      "finding_ids": [
+        "checkov:CKV2_AWS_62:infra/terraform/main.tf:179"
+      ],
+      "source": "checkov",
+      "title": "CKV2_AWS_62 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Có từ trước PR. Thiếu event notification là khuyến nghị giám sát; bucket imaging đã chặn public access, mã hóa KMS và có access logging.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 235,
+          "end_line": 239,
+          "snippet": "resource \"aws_s3_bucket_logging\" \"imaging\" {\n  bucket        = aws_s3_bucket.imaging.id\n  target_bucket = aws_s3_bucket.logs.id\n  target_prefix = \"s3-access/imaging/\""
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 179
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_144:infra/terraform/main.tf:179",
+      "finding_ids": [
+        "checkov:CKV_AWS_144:infra/terraform/main.tf:179"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_144 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Có từ trước PR. Cross-region replication là yêu cầu DR, không phải lỗ hổng bảo mật; bucket imaging có versioning và lifecycle chuyển sang GLACIER.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 228,
+          "end_line": 233,
+          "snippet": "resource \"aws_s3_bucket_versioning\" \"imaging\" {\n  bucket = aws_s3_bucket.imaging.id\n  versioning_configuration {\n    status = \"Enabled\""
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 179
+    },
+    {
+      "finding_id": "checkov:CKV2_AWS_62:infra/terraform/main.tf:320",
+      "finding_ids": [
+        "checkov:CKV2_AWS_62:infra/terraform/main.tf:320"
+      ],
+      "source": "checkov",
+      "title": "CKV2_AWS_62 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Thiếu event notification là khuyến nghị hardening/giám sát, không phải lỗ hổng khai thác được. Bucket đã bật access logging sang bucket logs. README ghi hạ tầng này là mẫu chỉ để quét, không apply. Rủi ro thực của bucket đã được báo ở F22.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 348,
+          "end_line": 352,
+          "snippet": "resource \"aws_s3_bucket_logging\" \"backups\" {\n  bucket        = aws_s3_bucket.backups.id\n  target_bucket = aws_s3_bucket.logs.id"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 320
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_144:infra/terraform/main.tf:320",
+      "finding_ids": [
+        "checkov:CKV_AWS_144:infra/terraform/main.tf:320"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_144 (checkov)",
+      "verdict": "NEEDS_REVIEW",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "[Bằng chứng cho FP phải trích đoạn mã (≥ 10 ký tự) tại vị trí phát hiện hoặc trong file liên quan] Cross-region replication là yêu cầu về độ sẵn sàng/DR, không phải lỗ hổng bảo mật. Bucket đã bật versioning và đây là bản dump phụ của DB (RDS có multi_az và backup_retention). Không vi phạm rule R-01..R-19.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 341,
+          "end_line": 346,
+          "snippet": "resource \"aws_s3_bucket_versioning\" \"backups\" {\n  bucket = aws_s3_bucket.backups.id\n  versioning_configuration {\n    status = \"Enabled\""
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 320
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_109:infra/terraform/main.tf:15",
+      "finding_ids": [
+        "checkov:CKV_AWS_109:infra/terraform/main.tf:15"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_109 (checkov)",
+      "verdict": "FP",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Đây là key policy của KMS: trong key policy, resources \"*\" nghĩa là chính key này, và principal bị giới hạn ở root của tài khoản hiện tại (mẫu chuẩn của AWS). Không phải chính sách IAM mở rộng. Code có từ trước PR.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 16,
+          "end_line": 23,
+          "snippet": "    sid       = \"AccountAdministration\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 15
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_111:infra/terraform/main.tf:15",
+      "finding_ids": [
+        "checkov:CKV_AWS_111:infra/terraform/main.tf:15"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_111 (checkov)",
+      "verdict": "FP",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Key policy KMS, principal chỉ là root của tài khoản hiện tại; resource \"*\" chỉ chính key. Không có quyền ghi mở rộng cho bên ngoài. Có từ trước PR.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 16,
+          "end_line": 23,
+          "snippet": "    sid       = \"AccountAdministration\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]\n    principals {\n      type        = \"AWS\"\n      identifiers = [\"arn:aws:iam::${data.aws_caller_identity.current.account_id}:root\"]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 15
+    },
+    {
+      "finding_id": "checkov:CKV_AWS_356:infra/terraform/main.tf:15",
+      "finding_ids": [
+        "checkov:CKV_AWS_356:infra/terraform/main.tf:15"
+      ],
+      "source": "checkov",
+      "title": "CKV_AWS_356 (checkov)",
+      "verdict": "FP",
+      "confidence": 0.85,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "resources = [\"*\"] trong key policy KMS có nghĩa là chính key đang gắn policy, bắt buộc theo thiết kế của KMS. Có từ trước PR.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 15,
+          "end_line": 19,
+          "snippet": "data \"aws_iam_policy_document\" \"kms\" {\n  statement {\n    sid       = \"AccountAdministration\"\n    actions   = [\"kms:*\"]\n    resources = [\"*\"]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 15
+    },
+    {
+      "finding_id": "checkov:CKV2_AWS_5:infra/terraform/main.tf:64",
+      "finding_ids": [
+        "checkov:CKV2_AWS_5:infra/terraform/main.tf:64"
+      ],
+      "source": "checkov",
+      "title": "CKV2_AWS_5 (checkov)",
+      "verdict": "FP",
+      "confidence": 0.75,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Có từ trước PR. Security group app không có rule mở rộng, chỉ có egress tới db và được db tham chiếu; hạ tầng là mẫu không apply. Không gắn vào resource tính toán chỉ là vấn đề dọn dẹp, không khai thác được.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 64,
+          "end_line": 68,
+          "snippet": "resource \"aws_security_group\" \"app\" {\n  name        = \"${local.name}-app\"\n  description = \"MediCare application tasks\"\n  vpc_id      = aws_vpc.main.id\n}"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 64
+    },
+    {
+      "finding_id": "checkov:CKV2_AWS_62:infra/terraform/main.tf:175",
+      "finding_ids": [
+        "checkov:CKV2_AWS_62:infra/terraform/main.tf:175"
+      ],
+      "source": "checkov",
+      "title": "CKV2_AWS_62 (checkov)",
+      "verdict": "FP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "HIGH",
+      "cwe": null,
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Có từ trước PR. Event notification là tính năng giám sát tùy chọn, không phải lỗ hổng; bucket logs đã chặn public, bật versioning và mã hóa KMS.",
+      "evidence": [
+        {
+          "file": "infra/terraform/main.tf",
+          "start_line": 183,
+          "end_line": 189,
+          "snippet": "resource \"aws_s3_bucket_public_access_block\" \"logs\" {\n  bucket                  = aws_s3_bucket.logs.id\n  block_public_acls       = true\n  block_public_policy     = true"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "infra/terraform/main.tf",
+      "line": 175
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-362",
+              "name": "secagent/CWE-362",
+              "shortDescription": {
+                "text": "Bỏ unique index chống trùng lịch, kiểm tra chồng giờ ở ứng dụng bị race condition (R-13)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-362"
+                ],
+                "security-severity": "5.5"
+              }
+            },
+            {
+              "id": "secagent/CWE-602",
+              "name": "secagent/CWE-602",
+              "shortDescription": {
+                "text": "Đặt lịch nhanh không giới hạn trong giờ làm việc ở server"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-602"
+                ],
+                "security-severity": "3.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-362",
+          "level": "warning",
+          "message": {
+            "text": "Bỏ unique index chống trùng lịch, kiểm tra chồng giờ ở ứng dụng bị race condition (R-13): PR xóa index duy nhất `uq_doctor_slot_active` (nguồn sự thật ở DB) và thay bằng kiểm tra `_active_around` (SELECT) rồi INSERT trong `service.book`. Không có khóa nào (`with_for_update`, advisory lock, mức cô lập SERIALIZABLE hay exclusion constraint) nên hai request đồng thời cho cùng bác sĩ/cùng giờ đều thấy \"không trùng\" và đều INSERT thành công. Code cũ bắt `IntegrityError` để trả 409; code mới không còn lớp bảo vệ nào ở DB. Điều này vi phạm R-13 (một bác sĩ không có hai lịch còn hiệu lực trùng giờ). Test chỉ kiểm tra tuần tự nên không phát hiện."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/appointment/service.py"
+                },
+                "region": {
+                  "startLine": 133
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "5.5",
+            "verdict": "TP",
+            "confidence": 0.85
+          }
+        },
+        {
+          "ruleId": "secagent/CWE-602",
+          "level": "note",
+          "message": {
+            "text": "Đặt lịch nhanh không giới hạn trong giờ làm việc ở server: `WORKING_HOURS` (08:00–17:00) chỉ được dùng ở `free_slots` để hiển thị giờ trống. `POST /appointments/quick` và `service.book` tin `scheduled_at` do client gửi, chỉ kiểm tra lưới phút, quá khứ và 365 ngày. Người dùng có thể POST thủ công giờ ngoài giờ làm (ví dụ 03:15) và vẫn được tạo lịch; ràng buộc UI không được thực thi ở server."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/appointment/service.py"
+                },
+                "region": {
+                  "startLine": 127
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "3.0",
+            "verdict": "TP",
+            "confidence": 0.5
+          }
+        }
+      ]
+    }
+  ]
+}

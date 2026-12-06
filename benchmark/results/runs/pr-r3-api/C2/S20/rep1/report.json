@@ -1,0 +1,379 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T04:13:18+00:00",
+    "duration_s": 47.52,
+    "llm_calls": 5,
+    "tool_calls": 20,
+    "tokens_in": 114851,
+    "tokens_out": 7885,
+    "cost_usd": 0.308552,
+    "step_limit": 40,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:2",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Số lượng dòng hóa đơn không kiểm tra là số nguyên dương (âm, 0, quá lớn)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-20",
+      "owasp": "A06",
+      "violated_rule": "R-17",
+      "reasoning": "parse_lines chỉ gọi int(quantity). Giới hạn min=1 max=99 chỉ có ở HTML, server không kiểm tra. R-17 yêu cầu số lượng là số nguyên dương. Gửi quantity=-5 tạo dòng có amount âm, làm giảm total_amount, insurance_amount và patient_amount, nên có thể xoá nợ viện phí hoặc tạo hóa đơn âm. quantity=0 tạo dòng vô nghĩa. Số cực lớn làm amount vượt Numeric(12,0) và gây lỗi DB 500. Test hiện tại không có trường hợp này.",
+      "evidence": [
+        {
+          "file": "app/medicare/billing/service.py",
+          "start_line": 115,
+          "end_line": 118,
+          "snippet": "        try:\n            lines.append((code, int(quantity)))\n        except ValueError:\n            raise BillingError(\"Số lượng phải là số nguyên\") from None"
+        },
+        {
+          "file": "app/medicare/billing/service.py",
+          "start_line": 132,
+          "end_line": 135,
+          "snippet": "        invoice.lines.append(InvoiceLine(\n            service_code=code, description=description, quantity=quantity,\n            unit_price=unit_price, amount=unit_price * quantity, created_by_id=user.id,\n        ))"
+        }
+      ],
+      "exploit_scenario": "Lễ tân gửi POST /invoices/5/lines với service_code=GIUONG-NOI và quantity=-4. Dòng có amount là -1.000.000 và tổng hóa đơn giảm 1 triệu VND. Bệnh nhân trả ít hơn thực tế.</exploit_scenario>\n<parameter name=\"fix\">{\"description\": \"Trong service.parse_lines (app/medicare/billing/service.py), sau khi int() phải kiểm tra 1 <= quantity <= 99, nếu không thì ném BillingError. Dùng cùng hằng số giới hạn với template. Có thể thêm CheckConstraint quantity > 0 cho InvoiceLine trong models.py và migration 0004. Thêm test cho quantity bằng 0, âm và quá lớn.\"}",
+      "fix": null,
+      "file": "app/medicare/billing/service.py",
+      "line": 115
+    },
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "change_status cho phép đưa hóa đơn PAID quay lại UNPAID (vi phạm luồng R-17)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-841",
+      "owasp": "A06",
+      "violated_rule": "R-17",
+      "reasoning": "Endpoint POST /invoices/{id}/status nhận `status` tự do từ client. change_status chỉ kiểm tra giá trị thuộc InvoiceStatus và khác trạng thái hiện tại. Vì vậy gửi status=UNPAID cho hóa đơn đã PAID vẫn được chấp nhận. R-17 chỉ cho phép UNPAID→PAID và cấm quay ngược. Hóa đơn đã thu tiền có thể bị mở lại, sau đó thêm dòng dịch vụ (add_lines chỉ chặn khi không UNPAID) và thu tiền lần nữa. Việc này che giấu gian lận thu tiền. Code cũ mark_paid chỉ cho UNPAID→PAID, nên PR này làm lỏng luồng.",
+      "evidence": [
+        {
+          "file": "app/medicare/billing/service.py",
+          "start_line": 148,
+          "end_line": 154,
+          "snippet": "def change_status(invoice: Invoice, status: str) -> None:\n    if status not in InvoiceStatus.__members__:\n        raise BillingError(\"Trạng thái hóa đơn không hợp lệ\")\n    new_status = InvoiceStatus(status)\n    if invoice.status == new_status:\n        raise Conflict(\"Hóa đơn đã ở trạng thái này\")\n    invoice.status = new_status"
+        }
+      ],
+      "exploit_scenario": "Lễ tân thu tiền hóa đơn, gửi POST /invoices/5/status với status=UNPAID để mở lại hóa đơn. Sau đó họ thêm hoặc sửa dòng dịch vụ rồi thu lại, hoặc biển thủ khoản đã thu mà không có dấu vết trạng thái.</exploit_scenario>\n<parameter name=\"fix\">{\"description\": \"Trong service.change_status (app/medicare/billing/service.py), định nghĩa bảng chuyển trạng thái cho phép, chỉ có UNPAID→PAID. Từ chối mọi chuyển khác, gồm PAID→UNPAID, bằng Conflict. Có thể giữ lại hàm mark_paid hẹp thay cho endpoint nhận status tuỳ ý. Thêm test PAID→UNPAID trả 409 vào app/tests/test_billing.py.\"}",
+      "fix": null,
+      "file": "app/medicare/billing/service.py",
+      "line": 148
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt X-Frame-Options hay CSP frame-ancestors. create_app chỉ thêm CatchAllErrors, Session và Metrics middleware. Tìm trong toàn repo không có cấu hình nginx hay middleware nào đặt header bảo mật. Trang HTML có form thao tác nhạy cảm (thu tiền, thêm dịch vụ) nên có thể bị nhúng iframe để clickjacking.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công nhúng trang /invoices/{id} vào iframe trong suốt trên trang độc hại và lừa lễ tân bấm vào nút \"Thu tiền\" hoặc \"Thêm vào hóa đơn\".",
+      "fix": {
+        "description": "Thêm một middleware ASGI trong create_app (app/medicare/main.py) để đặt header cho mọi response: X-Frame-Options: DENY, X-Content-Type-Options: nosniff, và Content-Security-Policy với default-src 'self'; frame-ancestors 'none'."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login cũng không có X-Frame-Options hay frame-ancestors, vì không có middleware đặt header bảo mật nào trong create_app. Trang đăng nhập có thể bị nhúng iframe.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "Kẻ tấn công nhúng trang /login vào iframe để lừa người dùng thao tác (UI redress).",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong create_app (app/medicare/main.py): X-Frame-Options: DENY và CSP frame-ancestors 'none'."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy nào được đặt cho ứng dụng, vì create_app không có middleware đặt header. Thiếu CSP làm mất lớp phòng thủ chiều sâu chống XSS.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm Content-Security-Policy (default-src 'self'; frame-ancestors 'none'; object-src 'none') bằng middleware trong create_app (app/medicare/main.py). Kiểm tra template không dùng inline script, hoặc dùng nonce."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, vì không có middleware đặt header bảo mật. Phát hiện này cùng nguyên nhân với F6.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware CSP trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, vì không có middleware đặt header bảo mật. Phát hiện này cùng nguyên nhân với F6.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware CSP trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, vì không có middleware đặt header bảo mật. Phát hiện này cùng nguyên nhân với F6.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware CSP trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu CSP toàn cục, vì không có middleware đặt header bảo mật. Phát hiện này cùng nguyên nhân với F6.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware CSP trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của GET / thiếu X-Content-Type-Options: nosniff, vì không có middleware nào đặt header này. Mức độ thấp.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff cho mọi response bằng middleware trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health trả JSON nhưng cũng không có nosniff, vì header không được đặt toàn cục. Rủi ro rất thấp, được xử lý chung bằng middleware.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 71,
+          "end_line": 73,
+          "snippet": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware security headers toàn cục trong create_app (app/medicare/main.py) sẽ phủ cả /health."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có response nào đặt X-Content-Type-Options: nosniff (không có middleware hay cấu hình proxy trong repo). Rủi ro thực tế thấp vì nội dung do server render, nhưng thiếu header phòng thủ chiều sâu.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff trong middleware security headers ở create_app (app/medicare/main.py)."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    }
+  ]
+}

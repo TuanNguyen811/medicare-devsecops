@@ -1,0 +1,19 @@
+{
+  "commit_id": "4e7e1a1844cda00f28880af38d92c145ca958e7e",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/record/lab.py",
+      "line": 37,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — py/full-ssrf (codeql)\nCWE-918 · vi phạm R-14\n\nTrong `lab.download`, URL do bác sĩ nhập vào form (`url: str = Form(\"\")`) chỉ được kiểm tra scheme là http/https và có hostname. Không có allowlist host, không chặn IP nội bộ/loopback/link-local (169.254.169.254, localhost, mạng nội bộ bệnh viện), và `urllib.request.urlopen` mặc định tự theo redirect nên có thể bị vòng qua kiểm tra. Đây là SSRF đầy đủ và vi phạm R-14 (không tin URL từ người dùng khi chưa đối chiếu allowlist). Tác động: nếu endpoint nội bộ trả PDF/PNG/JPEG thì nội dung được lưu vào DB rồi trả lại cho người dùng qua `/lab-results/{id}`. Thông báo lỗi khác nhau (không tải được / sai content-type / quá lớn) còn cho phép dò cổng và host nội bộ. Điều kiện khai thác là tài khoản bác sĩ phụ trách một bản ghi, nên mức HIGH thay vì CRITICAL.\n\n**Đề xuất sửa:** Trong `app/medicare/record/lab.py`, hàm `download`: chỉ cho phép host của LIS theo allowlist cấu hình qua biến môi trường trong `Settings` (so khớp `parts.hostname` chính xác, ưu tiên bắt buộc https, kiểm tra cả cổng). Phân giải DNS và từ chối IP loopback, private và link-local, rồi kết nối tới đúng IP đã kiểm tra để chống DNS rebinding. Tắt tự động theo redirect (opener với redirect handler bị vô hiệu, hoặc kiểm tra lại từng bước redirect với cùng allowlist). Dùng một thông báo lỗi chung cho mọi lỗi mạng để không lộ oracle. Cân nhắc để LIS đẩy kết quả theo mã báo cáo thay vì nhận URL tự do."
+    },
+    {
+      "path": "app/medicare/record/lab.py",
+      "line": 39,
+      "side": "RIGHT",
+      "body": "**secagent · TP · LOW** — B310 (bandit)\nCWE-918 · vi phạm R-14\n\nBandit B310 cảnh báo `urlopen` với scheme không kiểm soát. Riêng lo ngại `file:/` thì đã được chặn ở dòng 35 (chỉ http/https). Tuy vậy cùng lời gọi `urlopen` vẫn nhận URL người dùng mà không có allowlist host (xem F1, SSRF, vi phạm R-14), và urllib còn theo redirect. Vì vậy đây là cùng nguyên nhân gốc với F1, ghi nhận ở mức LOW và trùng với F1.\n\n**Đề xuất sửa:** Sửa cùng F1 trong `lab.download`: allowlist host LIS, chặn IP nội bộ, vô hiệu redirect. Sau khi sửa, có thể thêm `# nosec B310` kèm lý do ngay tại dòng gọi `urlopen`."
+    }
+  ],
+  "body": "<!-- secagent-review:4e7e1a1844cda00f28880af38d92c145ca958e7e -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

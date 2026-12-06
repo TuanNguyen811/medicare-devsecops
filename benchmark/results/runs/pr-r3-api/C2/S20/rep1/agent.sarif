@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-20",
+              "name": "secagent/CWE-20",
+              "shortDescription": {
+                "text": "Số lượng dòng hóa đơn không kiểm tra là số nguyên dương (âm, 0, quá lớn)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-20"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "secagent/CWE-841",
+              "name": "secagent/CWE-841",
+              "shortDescription": {
+                "text": "change_status cho phép đưa hóa đơn PAID quay lại UNPAID (vi phạm luồng R-17)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-841"
+                ],
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-20",
+          "level": "error",
+          "message": {
+            "text": "Số lượng dòng hóa đơn không kiểm tra là số nguyên dương (âm, 0, quá lớn): parse_lines chỉ gọi int(quantity). Giới hạn min=1 max=99 chỉ có ở HTML, server không kiểm tra. R-17 yêu cầu số lượng là số nguyên dương. Gửi quantity=-5 tạo dòng có amount âm, làm giảm total_amount, insurance_amount và patient_amount, nên có thể xoá nợ viện phí hoặc tạo hóa đơn âm. quantity=0 tạo dòng vô nghĩa. Số cực lớn làm amount vượt Numeric(12,0) và gây lỗi DB 500. Test hiện tại không có trường hợp này."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/billing/service.py"
+                },
+                "region": {
+                  "startLine": 115
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        },
+        {
+          "ruleId": "secagent/CWE-841",
+          "level": "error",
+          "message": {
+            "text": "change_status cho phép đưa hóa đơn PAID quay lại UNPAID (vi phạm luồng R-17): Endpoint POST /invoices/{id}/status nhận `status` tự do từ client. change_status chỉ kiểm tra giá trị thuộc InvoiceStatus và khác trạng thái hiện tại. Vì vậy gửi status=UNPAID cho hóa đơn đã PAID vẫn được chấp nhận. R-17 chỉ cho phép UNPAID→PAID và cấm quay ngược. Hóa đơn đã thu tiền có thể bị mở lại, sau đó thêm dòng dịch vụ (add_lines chỉ chặn khi không UNPAID) và thu tiền lần nữa. Việc này che giấu gian lận thu tiền. Code cũ mark_paid chỉ cho UNPAID→PAID, nên PR này làm lỏng luồng."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/billing/service.py"
+                },
+                "region": {
+                  "startLine": 148
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

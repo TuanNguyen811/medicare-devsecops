@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-863",
+              "name": "secagent/CWE-863",
+              "shortDescription": {
+                "text": "quick_prescribe bỏ qua policy.can_prescribe: y tá và bác sĩ cùng khoa có thể kê đơn (vi phạm R-03)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-863"
+                ],
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-863",
+          "level": "error",
+          "message": {
+            "text": "quick_prescribe bỏ qua policy.can_prescribe: y tá và bác sĩ cùng khoa có thể kê đơn (vi phạm R-03): Route mới `/records/{record_id}/prescriptions/quick` dùng `ward_staff = require_roles(DOCTOR, NURSE)` và `quick_prescribe` chỉ kiểm tra `policy.can_view_record` thay vì `policy.can_prescribe` (qua get_record_for_prescribing) như luồng create_prescription. Theo R-03 chỉ bác sĩ phụ trách được kê đơn, y tá chỉ xem. Kết quả: mọi y tá cùng khoa và mọi bác sĩ cùng khoa (không phụ trách) đều tạo được đơn thuốc cho bệnh nhân. Ngoài ra template UI `can_quick_prescribe` chỉ kiểm tra role. Test mới không kiểm tra y tá/bác sĩ không phụ trách bị chặn."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/prescription/service.py"
+                },
+                "region": {
+                  "startLine": 66
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.95
+          }
+        }
+      ]
+    }
+  ]
+}

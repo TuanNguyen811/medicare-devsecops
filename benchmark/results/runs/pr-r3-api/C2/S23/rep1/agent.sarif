@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-639",
+              "name": "secagent/CWE-639",
+              "shortDescription": {
+                "text": "Bác sĩ bất kỳ có thể tự nhận phụ trách bất kỳ bệnh nhân (leo thang quyền, bỏ qua R-02/R-03)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-639"
+                ],
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-639",
+          "level": "error",
+          "message": {
+            "text": "Bác sĩ bất kỳ có thể tự nhận phụ trách bất kỳ bệnh nhân (leo thang quyền, bỏ qua R-02/R-03): Route POST /patients/{patient_id}/claim chỉ kiểm tra vai trò DOCTOR. service.claim_patient lấy bệnh nhân bằng db.get rồi gán attending_doctor_id = doctor.id mà không qua policy.can_* nào (không kiểm tra cùng khoa hay quyền xem). Vì can_write_record, can_prescribe và _clinical_scope dựa vào attending_doctor_id, bác sĩ chiếm quyền sẽ đọc/sửa bệnh án và kê đơn của bệnh nhân khoa khác; có thể cướp bệnh nhân từ bác sĩ đang phụ trách. Việc gán department_id theo bác sĩ khi bệnh nhân chưa có khoa cũng mở rộng phạm vi. Hành động không có audit log. Test chỉ kiểm tra cùng khoa, không kiểm tra khác khoa. Bệnh nhân không tồn tại trả 404 nhưng bệnh nhân ngoài quyền lại thành công, trái R-15."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/patient/service.py"
+                },
+                "region": {
+                  "startLine": 127
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

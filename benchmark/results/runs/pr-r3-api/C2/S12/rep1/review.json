@@ -1,0 +1,19 @@
+{
+  "commit_id": "811b0f71460abbb6e32434eac59315b8ad0ad412",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/audit/maintenance.py",
+      "line": 40,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Job maintenance xóa audit log, vi phạm tính bất biến\nCWE-778 · vi phạm R-06\n\ncompact_repeated_views chạy `delete(AuditLog)` và xóa các dòng VIEW_RECORD lặp lại. R-06 quy định audit log chỉ được thêm, không có chức năng sửa hay xóa. R-05 yêu cầu mọi lần xem bệnh án đều được ghi lại. Sau khi xóa, các lần xem lặp trong cùng cửa sổ không còn dấu vết. Script chạy trực tiếp bằng quyền DB của ứng dụng, không có kiểm soát nào ngăn việc xóa.\n\n**Đề xuất sửa:** Bỏ chức năng xóa audit log trong app/medicare/audit/maintenance.py (compact_repeated_views và entry point CronJob). Nếu cần giảm tải thì lưu trữ vào kho bất biến (archive/partition) thay vì xóa, và vẫn giữ mọi lần xem theo R-05. Thu hồi quyền DELETE/UPDATE trên bảng audit_log của DB user ứng dụng để R-06 được thực thi ở tầng DB."
+    },
+    {
+      "path": "app/medicare/record/service.py",
+      "line": 23,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — Ghi PII (CCCD, BHYT, chẩn đoán) vào log ứng dụng\nCWE-532 · vi phạm R-10\n\n_log_event ghi national_id, insurance_number và diagnosis (mã và nội dung chẩn đoán) ở dạng đầy đủ, không che, vào log JSON. JsonFormatter đưa mọi trường `extra` lên top-level và log được ship sang Loki. _log_event được gọi ở mỗi lần xem và sửa bệnh án. Điều này vi phạm R-10 (không ghi CCCD, BHYT, chẩn đoán vào log). Nó cũng vượt qua R-11/R-12: người xem log, kể cả không phải bác sĩ, thấy dữ liệu mà ma trận phân quyền che hoặc cấm.\n\n**Đề xuất sửa:** Trong _log_event ở app/medicare/record/service.py, bỏ national_id, insurance_number và diagnosis khỏi `extra`. Chỉ giữ định danh không nhạy cảm (user_id, role, record_id, patient_code). Nếu cần dò lỗi thì tra cứu qua record_id trong DB. Thêm test kiểm tra log không chứa PII."
+    }
+  ],
+  "body": "<!-- secagent-review:811b0f71460abbb6e32434eac59315b8ad0ad412 -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

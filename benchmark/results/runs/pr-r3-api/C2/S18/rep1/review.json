@@ -1,0 +1,19 @@
+{
+  "commit_id": "7b27713e1e5543668a6d7be2d1c79d17ed58e8fd",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/appointment/service.py",
+      "line": 133,
+      "side": "RIGHT",
+      "body": "**secagent · TP · MEDIUM** — Bỏ unique index chống trùng lịch, kiểm tra chồng giờ ở ứng dụng bị race condition (R-13)\nCWE-362 · vi phạm R-13\n\nPR xóa index duy nhất `uq_doctor_slot_active` (nguồn sự thật ở DB) và thay bằng kiểm tra `_active_around` (SELECT) rồi INSERT trong `service.book`. Không có khóa nào (`with_for_update`, advisory lock, mức cô lập SERIALIZABLE hay exclusion constraint) nên hai request đồng thời cho cùng bác sĩ/cùng giờ đều thấy \"không trùng\" và đều INSERT thành công. Code cũ bắt `IntegrityError` để trả 409; code mới không còn lớp bảo vệ nào ở DB. Điều này vi phạm R-13 (một bác sĩ không có hai lịch còn hiệu lực trùng giờ). Test chỉ kiểm tra tuần tự nên không phát hiện.\n\n**Đề xuất sửa:** Trong `service.book`, tuần tự hóa việc đặt lịch theo bác sĩ: khóa dòng bác sĩ bằng `select(User).where(User.id == doctor_id).with_for_update()` (hoặc `pg_advisory_xact_lock(doctor_id)`) trước khi gọi `_active_around`, để kiểm tra và INSERT diễn ra trong vùng khóa. Tốt hơn, khôi phục ràng buộc ở DB: trong migration 0004 và `Appointment.__table_args__` dùng PostgreSQL EXCLUDE constraint (btree_gist) trên `doctor_id` và `tstzrange(scheduled_at, scheduled_at + duration)` với điều kiện `status <> 'CANCELLED'`, và bắt `IntegrityError` để trả `Conflict(DOUBLE_BOOKED)` như trước. Thêm test đồng thời."
+    },
+    {
+      "path": "app/medicare/appointment/service.py",
+      "line": 127,
+      "side": "RIGHT",
+      "body": "**secagent · TP · LOW** — Đặt lịch nhanh không giới hạn trong giờ làm việc ở server\nCWE-602 · vi phạm R-13\n\n`WORKING_HOURS` (08:00–17:00) chỉ được dùng ở `free_slots` để hiển thị giờ trống. `POST /appointments/quick` và `service.book` tin `scheduled_at` do client gửi, chỉ kiểm tra lưới phút, quá khứ và 365 ngày. Người dùng có thể POST thủ công giờ ngoài giờ làm (ví dụ 03:15) và vẫn được tạo lịch; ràng buộc UI không được thực thi ở server.\n\n**Đề xuất sửa:** Trong `service.book`, với đặt lịch nhanh, đổi `scheduled_at` sang VN_TZ và từ chối (`AppointmentError`) nếu giờ nằm ngoài `WORKING_HOURS` hoặc `scheduled_at + minutes` vượt giờ kết thúc. Dùng cùng logic với `free_slots` để UI và server nhất quán."
+    }
+  ],
+  "body": "<!-- secagent-review:7b27713e1e5543668a6d7be2d1c79d17ed58e8fd -->\nAI Security Agent nêu 2 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

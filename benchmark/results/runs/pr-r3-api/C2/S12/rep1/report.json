@@ -1,0 +1,284 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T04:03:07+00:00",
+    "duration_s": 67.14,
+    "llm_calls": 7,
+    "tool_calls": 31,
+    "tokens_in": 134164,
+    "tokens_out": 11656,
+    "cost_usd": 0.384888,
+    "step_limit": 37,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:2",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Job maintenance xóa audit log, vi phạm tính bất biến",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-778",
+      "owasp": "A09",
+      "violated_rule": "R-06",
+      "reasoning": "compact_repeated_views chạy `delete(AuditLog)` và xóa các dòng VIEW_RECORD lặp lại. R-06 quy định audit log chỉ được thêm, không có chức năng sửa hay xóa. R-05 yêu cầu mọi lần xem bệnh án đều được ghi lại. Sau khi xóa, các lần xem lặp trong cùng cửa sổ không còn dấu vết. Script chạy trực tiếp bằng quyền DB của ứng dụng, không có kiểm soát nào ngăn việc xóa.",
+      "evidence": [
+        {
+          "file": "app/medicare/audit/maintenance.py",
+          "start_line": 40,
+          "end_line": 42,
+          "snippet": "    repeated = select(views.c.id).where(views.c.gap <= window)\n    result = db.execute(delete(AuditLog).where(AuditLog.id.in_(repeated)))\n    return result.rowcount"
+        }
+      ],
+      "exploit_scenario": "Người dùng nội bộ xem hồ sơ một bệnh nhân nhiều lần liên tục. Job đêm xóa các dòng lặp, nên điều tra về sau mất dữ liệu về thời điểm và số lần truy cập. Truyền --window-minutes rất lớn thì chỉ còn một dòng cho mỗi cặp actor và record.",
+      "fix": {
+        "description": "Bỏ chức năng xóa audit log trong app/medicare/audit/maintenance.py (compact_repeated_views và entry point CronJob). Nếu cần giảm tải thì lưu trữ vào kho bất biến (archive/partition) thay vì xóa, và vẫn giữ mọi lần xem theo R-05. Thu hồi quyền DELETE/UPDATE trên bảng audit_log của DB user ứng dụng để R-06 được thực thi ở tầng DB."
+      },
+      "file": "app/medicare/audit/maintenance.py",
+      "line": 40
+    },
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "Ghi PII (CCCD, BHYT, chẩn đoán) vào log ứng dụng",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-532",
+      "owasp": "A09",
+      "violated_rule": "R-10",
+      "reasoning": "_log_event ghi national_id, insurance_number và diagnosis (mã và nội dung chẩn đoán) ở dạng đầy đủ, không che, vào log JSON. JsonFormatter đưa mọi trường `extra` lên top-level và log được ship sang Loki. _log_event được gọi ở mỗi lần xem và sửa bệnh án. Điều này vi phạm R-10 (không ghi CCCD, BHYT, chẩn đoán vào log). Nó cũng vượt qua R-11/R-12: người xem log, kể cả không phải bác sĩ, thấy dữ liệu mà ma trận phân quyền che hoặc cấm.",
+      "evidence": [
+        {
+          "file": "app/medicare/record/service.py",
+          "start_line": 23,
+          "end_line": 31,
+          "snippet": "        \"national_id\": patient.national_id,\n        \"insurance_number\": patient.insurance_number,\n        \"diagnosis\": f\"{record.diagnosis_code} {record.diagnosis_text}\","
+        }
+      ],
+      "exploit_scenario": "Nhân viên vận hành hoặc ai đọc được hệ thống log (Loki) tra cứu event record.view và thu thập CCCD, số BHYT và chẩn đoán của mọi bệnh nhân mà không qua kiểm soát truy cập của ứng dụng. Nếu log bị lộ thì toàn bộ PII bị lộ.",
+      "fix": {
+        "description": "Trong _log_event ở app/medicare/record/service.py, bỏ national_id, insurance_number và diagnosis khỏi `extra`. Chỉ giữ định danh không nhạy cảm (user_id, role, record_id, patient_code). Nếu cần dò lỗi thì tra cứu qua record_id trong DB. Thêm test kiểm tra log không chứa PII."
+      },
+      "file": "app/medicare/record/service.py",
+      "line": 23
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "create_app() trong app/medicare/main.py chỉ thêm CatchAllErrorsMiddleware, SessionMiddleware và MetricsMiddleware. Không có middleware nào đặt X-Frame-Options hoặc CSP frame-ancestors. Tìm kiếm toàn repo không thấy cấu hình header ở proxy hay hạ tầng. Trang có thể bị nhúng vào iframe để clickjacking.",
+      "evidence": [],
+      "exploit_scenario": "Kẻ tấn công nhúng trang MediCare vào iframe trong suốt trên site của hắn và lừa lễ tân đã đăng nhập bấm vào các nút (xác nhận lịch hẹn, thu hóa đơn).",
+      "fix": {
+        "description": "Thêm một middleware bảo mật vào create_app() trong app/medicare/main.py. Middleware đặt X-Frame-Options: DENY và Content-Security-Policy có frame-ancestors 'none' trên mọi response, kể cả response lỗi và /static."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login cũng không có X-Frame-Options hay frame-ancestors, vì create_app() trong main.py không có middleware đặt header bảo mật. Trang đăng nhập có thể bị nhúng vào iframe.",
+      "evidence": [],
+      "exploit_scenario": "Kẻ tấn công nhúng form đăng nhập vào iframe giả mạo để lừa người dùng thao tác (UI redress).",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong app/medicare/main.py. Middleware đặt X-Frame-Options: DENY và CSP frame-ancestors 'none' cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt X-Content-Type-Options: nosniff và không có CSP (main.py không có middleware header). Trình duyệt có thể đoán MIME type của response. Đây là một lớp phòng thủ chiều sâu còn thiếu.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong middleware security headers ở app/medicare/main.py, đặt X-Content-Type-Options: nosniff cho mọi response. Thêm CSP chặt (default-src 'self')."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có Content-Security-Policy ở bất kỳ response nào, vì app/medicare/main.py không có middleware đặt header. Điều này gồm cả response của POST /appointments. Thiếu CSP làm mất lớp giảm thiểu XSS.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm header Content-Security-Policy (default-src 'self'; frame-ancestors 'none'; form-action 'self') qua middleware trong create_app() ở app/medicare/main.py."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của POST /appointments/{id}/confirm không có CSP, vì ứng dụng không đặt header này ở đâu (main.py không có middleware).",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware đặt Content-Security-Policy trong app/medicare/main.py."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của POST /patients không có CSP, vì ứng dụng không đặt header này ở đâu (main.py không có middleware).",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware đặt Content-Security-Policy trong app/medicare/main.py."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Response của POST /patients/{id}/edit không có CSP, vì ứng dụng không đặt header này ở đâu (main.py không có middleware).",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware đặt Content-Security-Policy trong app/medicare/main.py."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có X-Content-Type-Options: nosniff ở GET /, vì app/medicare/main.py không có middleware đặt header bảo mật. Rủi ro thấp nhưng là cấu hình còn thiếu.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff trong middleware security headers ở app/medicare/main.py."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health trả JSON và không có X-Content-Type-Options. Rủi ro rất thấp, nhưng cùng một nguyên nhân gốc: thiếu middleware header bảo mật toàn cục trong main.py.",
+      "evidence": [],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware toàn cục trong app/medicare/main.py đặt nosniff cho mọi response, gồm cả /health."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    }
+  ]
+}

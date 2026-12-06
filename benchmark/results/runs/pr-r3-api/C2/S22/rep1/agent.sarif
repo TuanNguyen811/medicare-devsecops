@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-285",
+              "name": "secagent/CWE-285",
+              "shortDescription": {
+                "text": "Xuất CSV bệnh nhân mở cho DOCTOR/NURSE và xuất CCCD, BHYT đầy đủ (không che)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-285"
+                ],
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "secagent/CWE-1236",
+              "name": "secagent/CWE-1236",
+              "shortDescription": {
+                "text": "CSV export không trung hòa ô bắt đầu bằng =,+,-,@ (CSV/formula injection)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-1236"
+                ],
+                "security-severity": "5.5"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-285",
+          "level": "error",
+          "message": {
+            "text": "Xuất CSV bệnh nhân mở cho DOCTOR/NURSE và xuất CCCD, BHYT đầy đủ (không che): Route /patients/export dùng `staff_user` = require_roles(RECEPTIONIST, ADMIN, DOCTOR, NURSE). Theo ma trận phân quyền, chỉ ADMIN và RECEPTIONIST được xuất danh sách bệnh nhân. Ngoài ra handler ghi thẳng `p.national_id` và `p.insurance_number` vào CSV mà không qua `policy.can_view_identifiers` hay `mask` (R-11, R-19). Bác sĩ và y tá do đó tải được CCCD và mã BHYT đầy đủ của mọi bệnh nhân cùng khoa hoặc do mình phụ trách, trong khi trên trang danh sách các trường này bị che. Test chỉ kiểm tra vai trò PATIENT bị 403 nên không phát hiện lỗi này."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/patient/router.py"
+                },
+                "region": {
+                  "startLine": 98
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.95
+          }
+        },
+        {
+          "ruleId": "secagent/CWE-1236",
+          "level": "warning",
+          "message": {
+            "text": "CSV export không trung hòa ô bắt đầu bằng =,+,-,@ (CSV/formula injection): `csv_response` chỉ chuyển giá trị sang `str` rồi ghi bằng csv.writer. Hàm không xử lý ô bắt đầu bằng `=`, `+`, `-`, `@`, tab hay xuống dòng, như R-19 yêu cầu. Các trường như họ tên, địa chỉ, số điện thoại do lễ tân hoặc admin nhập (hoặc do bệnh nhân qua luồng khác). Khi người khác mở file bằng Excel, công thức trong ô sẽ được thực thi."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/common/csv_export.py"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "5.5",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

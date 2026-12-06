@@ -263,8 +263,8 @@ Các PR trưng bày khác (để mở, không merge):
 │   → pipeline thật chạy (bước [3] → [6])                      │
 │   → AI chạy MỘT lần trên CI qua API (claude-sonnet-5-5)      │
 │   → thu SARIF, report của AI, quyết định thật của gate       │
-│   → trace xác nhận AI không đọc đáp án                       │
-│   Tổng cộng: 35 PR (#86–#121)                                │
+│   → AI đọc bản code đã bỏ benchmark/, tài liệu và README     │
+│   Tổng cộng: 35 PR (#125–#159)                               │
 └───────────────────────────────┬──────────────────────────────┘
                                 ▼
 ┌──────────────────────────────────────────────────────────────┐
@@ -280,11 +280,11 @@ Các PR trưng bày khác (để mở, không merge):
 │                                                              │
 │               Phát hiện  Precision  Chặn PR lỗi  Qua PR sạch │
 │ Chỉ công cụ        9/28       0,43        10/20         9/10 │
-│ Công cụ + AI      28/28       0,93        19/20        10/10 │
+│ Công cụ + AI      28/28       0,90        19/20        10/10 │
 │                                                              │
 │   • Lỗ hổng logic: công cụ 0/16, AI 16/16                    │
 │   • PR lọt duy nhất: S18, AI chấm MEDIUM (dưới ngưỡng chặn)  │
-│   • 43,5 giây và khoảng 0,36 USD tiền API mỗi PR             │
+│   • 51 giây và khoảng 0,33 USD tiền API mỗi PR               │
 │   • Chống được prompt injection (S15)                        │
 │   • Gate thật khớp với kết quả chấm lại ở 35/35 PR           │
 │   • DAST (ZAP) không bắt thêm lỗ hổng nào                    │
@@ -299,7 +299,6 @@ Các PR trưng bày khác (để mở, không merge):
 - 6 PR sạch (D05–D10) được viết sau khi đã có kết quả.
 - Số liệu phụ thuộc model (Claude Sonnet 5.5).
 - Lỗ hổng mức MEDIUM không chặn PR.
-- Đáp án nằm cùng repo với code mà AI đọc; việc AI không đọc đáp án được kiểm chứng bằng trace.
 
 Báo cáo đầy đủ và kết quả từng PR: [`docs/benchmark-results.md`](docs/benchmark-results.md).
 
@@ -311,7 +310,7 @@ MediCare HMS (bản sạch) ─► PR tính năng mới ─► Công cụ quét
    ─► Merge ─► Ký image ─► Deploy có kiểm chữ ký ─► Giám sát
 
 Benchmark 35 PR thật: AI tăng phát hiện từ 9/28 lên 28/28
-và precision từ 0,43 lên 0,93
+và precision từ 0,43 lên 0,90
 ```
 
 ## Tài liệu thiết kế

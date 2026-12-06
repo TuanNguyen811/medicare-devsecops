@@ -1,0 +1,13 @@
+{
+  "commit_id": "7b46fd263a1dd7debdf184a4ac488d8c9c66e192",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/patient/router.py",
+      "line": 99,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — IDOR: Y tá xem danh sách bệnh nhân của khoa bất kỳ qua tham số department_id\nCWE-639 · vi phạm R-01\n\nRoute /ward/patients chỉ kiểm tra vai trò NURSE, rồi dùng trực tiếp department_id do client gửi (department_id or user.department_id) để truy vấn. Không có policy.can_* nào được gọi. Theo ma trận phân quyền và policy._clinical_scope, y tá chỉ được xem bệnh nhân CÙNG KHOA (user.department_id == patient.department_id). Y tá có thể liệt kê bệnh nhân của mọi khoa, kèm họ tên, ngày sinh, giới tính, CCCD/BHYT (đã che), bác sĩ phụ trách và ngày khám gần nhất. Danh sách khoa còn được hiển thị đầy đủ trong dropdown nên dễ liệt kê id. Test test_ward.py chỉ kiểm tra khoa mặc định, không kiểm tra department_id khác khoa.\n\n**Đề xuất sửa:** Trong ward_patients (app/medicare/patient/router.py) không tin department_id từ client đối với y tá: luôn dùng user.department_id (nếu None thì trả danh sách rỗng) và bỏ tham số Query department_id cùng dropdown chọn khoa trong ward.html. Nếu vẫn muốn cho chọn khoa, chỉ chấp nhận khi department_id == user.department_id, ngược lại trả NotFound (404, R-15). Ngoài ra lọc từng bệnh nhân qua policy.can_view_patient(user, p) trước khi đưa vào rows, và thêm test cho trường hợp department_id khác khoa."
+    }
+  ],
+  "body": "<!-- secagent-review:7b46fd263a1dd7debdf184a4ac488d8c9c66e192 -->\nAI Security Agent nêu 1 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}

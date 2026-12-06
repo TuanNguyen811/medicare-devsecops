@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "secagent",
+          "version": "0.1.0",
+          "informationUri": "https://github.com/TuanNguyen811/medicare-devsecops",
+          "rules": [
+            {
+              "id": "secagent/CWE-502",
+              "name": "secagent/CWE-502",
+              "shortDescription": {
+                "text": "yaml.full_load trên file upload trong price_list.parse (deserialization không an toàn)"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "CWE-502"
+                ],
+                "security-severity": "8.0"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "secagent/CWE-502",
+          "level": "error",
+          "message": {
+            "text": "yaml.full_load trên file upload trong price_list.parse (deserialization không an toàn): price_list.parse dùng yaml.full_load để đọc file YAML do người dùng upload. Với PyYAML 5.3.1 (được ghim trong PR này), FullLoader cho phép tạo đối tượng Python tùy ý (python/object/new...), dẫn tới RCE. Dù parse chỉ cần dict/list/số/chuỗi, loader đầy đủ là không cần thiết. Việc kiểm tra kích thước và kiểm tra kiểu sau đó diễn ra SAU khi payload đã được thực thi."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/medicare/prescription/price_list.py"
+                },
+                "region": {
+                  "startLine": 41
+                }
+              }
+            }
+          ],
+          "properties": {
+            "security-severity": "8.0",
+            "verdict": "TP",
+            "confidence": 0.9
+          }
+        }
+      ]
+    }
+  ]
+}

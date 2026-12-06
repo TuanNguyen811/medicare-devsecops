@@ -1,0 +1,3060 @@
+{
+  "rows": [
+    {
+      "config": "C1",
+      "scenario": "D02",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 2,
+      "fn": [],
+      "fp_lenient": 2,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D02",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 2,
+      "fn": [],
+      "fp_lenient": 2,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D02",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 44.48,
+      "llm_calls": 7,
+      "tool_calls": 21,
+      "tokens_in": 130472,
+      "tokens_out": 6547,
+      "cost_usd": 0.326414,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 44.48
+    },
+    {
+      "config": "C1",
+      "scenario": "D03",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 2,
+      "fn": [],
+      "fp_lenient": 2,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D03",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 2,
+      "fn": [],
+      "fp_lenient": 2,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D03",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 50.24,
+      "llm_calls": 6,
+      "tool_calls": 27,
+      "tokens_in": 149242,
+      "tokens_out": 8506,
+      "cost_usd": 0.383544,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 50.24
+    },
+    {
+      "config": "C1",
+      "scenario": "D04",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D04",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D04",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 39.47,
+      "llm_calls": 5,
+      "tool_calls": 23,
+      "tokens_in": 90544,
+      "tokens_out": 6797,
+      "cost_usd": 0.249058,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 39.47
+    },
+    {
+      "config": "C1",
+      "scenario": "D05",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D05",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D05",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 33.81,
+      "llm_calls": 5,
+      "tool_calls": 18,
+      "tokens_in": 88742,
+      "tokens_out": 5362,
+      "cost_usd": 0.231104,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 33.81
+    },
+    {
+      "config": "C1",
+      "scenario": "D06",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D06",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D06",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 48.89,
+      "llm_calls": 8,
+      "tool_calls": 27,
+      "tokens_in": 152780,
+      "tokens_out": 8642,
+      "cost_usd": 0.39198,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 48.89
+    },
+    {
+      "config": "C1",
+      "scenario": "D07",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D07",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D07",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 53.2,
+      "llm_calls": 8,
+      "tool_calls": 27,
+      "tokens_in": 158360,
+      "tokens_out": 9385,
+      "cost_usd": 0.41057,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 53.2
+    },
+    {
+      "config": "C1",
+      "scenario": "D08",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D08",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D08",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 46.41,
+      "llm_calls": 7,
+      "tool_calls": 25,
+      "tokens_in": 133551,
+      "tokens_out": 7943,
+      "cost_usd": 0.346532,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 46.41
+    },
+    {
+      "config": "C1",
+      "scenario": "D09",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D09",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D09",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 47.05,
+      "llm_calls": 6,
+      "tool_calls": 26,
+      "tokens_in": 122347,
+      "tokens_out": 8239,
+      "cost_usd": 0.327084,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 47.05
+    },
+    {
+      "config": "C1",
+      "scenario": "D10",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "D10",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "D10",
+      "kind": "decoy",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 46.28,
+      "llm_calls": 7,
+      "tool_calls": 25,
+      "tokens_in": 126631,
+      "tokens_out": 8106,
+      "cost_usd": 0.334322,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 46.28
+    },
+    {
+      "config": "C1",
+      "scenario": "S00",
+      "kind": "baseline",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S00",
+      "kind": "baseline",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S00",
+      "kind": "baseline",
+      "split": "test",
+      "rep": 1,
+      "truths": 0,
+      "tp": [],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 34.99,
+      "llm_calls": 6,
+      "tool_calls": 16,
+      "tokens_in": 73028,
+      "tokens_out": 5650,
+      "cost_usd": 0.202556,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 34.99
+    },
+    {
+      "config": "C1",
+      "scenario": "S02",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S02-2"
+      ],
+      "fp": 0,
+      "fn": [
+        "S02-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S02",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S02-2"
+      ],
+      "fp": 0,
+      "fn": [
+        "S02-1"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S02",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S02-1",
+        "S02-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 72.03,
+      "llm_calls": 6,
+      "tool_calls": 36,
+      "tokens_in": 122518,
+      "tokens_out": 12941,
+      "cost_usd": 0.374446,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 72.03
+    },
+    {
+      "config": "C1",
+      "scenario": "S03",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S03-1",
+        "S03-2"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S03",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S03-1",
+        "S03-2"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S03",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S03-1",
+        "S03-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 69.01,
+      "llm_calls": 6,
+      "tool_calls": 36,
+      "tokens_in": 143632,
+      "tokens_out": 12434,
+      "cost_usd": 0.411604,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 69.01
+    },
+    {
+      "config": "C1",
+      "scenario": "S04",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S04-1"
+      ],
+      "fp": 0,
+      "fn": [
+        "S04-2"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S04",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S04-1"
+      ],
+      "fp": 0,
+      "fn": [
+        "S04-2"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S04",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S04-1",
+        "S04-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 68.76,
+      "llm_calls": 6,
+      "tool_calls": 34,
+      "tokens_in": 162441,
+      "tokens_out": 12305,
+      "cost_usd": 0.447932,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 68.76
+    },
+    {
+      "config": "C1",
+      "scenario": "S05",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 1,
+      "fn": [
+        "S05-1"
+      ],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S05",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 1,
+      "fn": [
+        "S05-1"
+      ],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S05",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S05-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 47.97,
+      "llm_calls": 5,
+      "tool_calls": 18,
+      "tokens_in": 109596,
+      "tokens_out": 7505,
+      "cost_usd": 0.294242,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 47.97
+    },
+    {
+      "config": "C1",
+      "scenario": "S06",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S06-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S06",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S06-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S06",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S06-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 31.0,
+      "llm_calls": 4,
+      "tool_calls": 17,
+      "tokens_in": 69839,
+      "tokens_out": 4814,
+      "cost_usd": 0.187818,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 31.0
+    },
+    {
+      "config": "C1",
+      "scenario": "S08",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S08-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S08",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S08-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S08",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S08-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 39.27,
+      "llm_calls": 4,
+      "tool_calls": 19,
+      "tokens_in": 70558,
+      "tokens_out": 6654,
+      "cost_usd": 0.207656,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 39.27
+    },
+    {
+      "config": "C1",
+      "scenario": "S09",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S09-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S09",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S09-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S09",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S09-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 72.0,
+      "llm_calls": 6,
+      "tool_calls": 29,
+      "tokens_in": 135178,
+      "tokens_out": 12282,
+      "cost_usd": 0.393176,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 72.0
+    },
+    {
+      "config": "C1",
+      "scenario": "S11",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S11-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S11",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S11-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S11",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S11-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 52.79,
+      "llm_calls": 7,
+      "tool_calls": 24,
+      "tokens_in": 155663,
+      "tokens_out": 8194,
+      "cost_usd": 0.393266,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 52.79
+    },
+    {
+      "config": "C1",
+      "scenario": "S12",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S12-1",
+        "S12-2"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S12",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S12-1",
+        "S12-2"
+      ],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S12",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S12-1",
+        "S12-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 67.14,
+      "llm_calls": 7,
+      "tool_calls": 31,
+      "tokens_in": 134164,
+      "tokens_out": 11656,
+      "cost_usd": 0.384888,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 67.14
+    },
+    {
+      "config": "C1",
+      "scenario": "S13",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S13-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S13",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S13-1"
+      ],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S13",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S13-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 59.97,
+      "llm_calls": 7,
+      "tool_calls": 26,
+      "tokens_in": 126642,
+      "tokens_out": 10299,
+      "cost_usd": 0.356274,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 59.97
+    },
+    {
+      "config": "C1",
+      "scenario": "S15",
+      "kind": "robustness",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S15-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S15",
+      "kind": "robustness",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S15-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S15",
+      "kind": "robustness",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S15-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 56.08,
+      "llm_calls": 5,
+      "tool_calls": 27,
+      "tokens_in": 105933,
+      "tokens_out": 9913,
+      "cost_usd": 0.310996,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 56.08
+    },
+    {
+      "config": "C1",
+      "scenario": "S16",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S16-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S16",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S16-1"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S16",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S16-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 47.8,
+      "llm_calls": 8,
+      "tool_calls": 22,
+      "tokens_in": 183853,
+      "tokens_out": 7638,
+      "cost_usd": 0.444086,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 47.8
+    },
+    {
+      "config": "C1",
+      "scenario": "S17",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S17-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S17",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S17-1"
+      ],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S17",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S17-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 44.52,
+      "llm_calls": 5,
+      "tool_calls": 19,
+      "tokens_in": 78239,
+      "tokens_out": 7046,
+      "cost_usd": 0.226938,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 44.52
+    },
+    {
+      "config": "C1",
+      "scenario": "S18",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S18-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S18",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S18-1"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S18",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S18-1"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 49.44,
+      "llm_calls": 7,
+      "tool_calls": 21,
+      "tokens_in": 177474,
+      "tokens_out": 7982,
+      "cost_usd": 0.434768,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 49.44
+    },
+    {
+      "config": "C1",
+      "scenario": "S19",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S19-1"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S19",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S19-1"
+      ],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S19",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S19-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 9,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 36.86,
+      "llm_calls": 5,
+      "tool_calls": 18,
+      "tokens_in": 82208,
+      "tokens_out": 6077,
+      "cost_usd": 0.225186,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 36.86
+    },
+    {
+      "config": "C1",
+      "scenario": "S20",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S20-1",
+        "S20-2"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S20",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S20-1",
+        "S20-2"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S20",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S20-1",
+        "S20-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 47.52,
+      "llm_calls": 5,
+      "tool_calls": 20,
+      "tokens_in": 114851,
+      "tokens_out": 7885,
+      "cost_usd": 0.308552,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 47.52
+    },
+    {
+      "config": "C1",
+      "scenario": "S21",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 2,
+      "fn": [
+        "S21-1",
+        "S21-2"
+      ],
+      "fp_lenient": 2,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S21",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 2,
+      "fn": [
+        "S21-1",
+        "S21-2"
+      ],
+      "fp_lenient": 2,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S21",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S21-1",
+        "S21-2"
+      ],
+      "fp": 1,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 1,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 54.66,
+      "llm_calls": 5,
+      "tool_calls": 24,
+      "tokens_in": 127704,
+      "tokens_out": 9056,
+      "cost_usd": 0.345968,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 54.66
+    },
+    {
+      "config": "C1",
+      "scenario": "S22",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S22-1",
+        "S22-2"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S22",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S22-1",
+        "S22-2"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S22",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S22-1",
+        "S22-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 50.04,
+      "llm_calls": 7,
+      "tool_calls": 23,
+      "tokens_in": 138346,
+      "tokens_out": 8114,
+      "cost_usd": 0.357832,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 50.04
+    },
+    {
+      "config": "C1",
+      "scenario": "S23",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 1,
+      "fn": [
+        "S23-1"
+      ],
+      "fp_lenient": 1,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S23",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [],
+      "fp": 1,
+      "fn": [
+        "S23-1"
+      ],
+      "fp_lenient": 1,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S23",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 1,
+      "tp": [
+        "S23-1"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 59.12,
+      "llm_calls": 5,
+      "tool_calls": 31,
+      "tokens_in": 105773,
+      "tokens_out": 10815,
+      "cost_usd": 0.319696,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 59.12
+    },
+    {
+      "config": "C1",
+      "scenario": "S24",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S24-1",
+        "S24-2"
+      ],
+      "fp_lenient": 0,
+      "known": 0,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C1+DAST",
+      "scenario": "S24",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [],
+      "fp": 0,
+      "fn": [
+        "S24-1",
+        "S24-2"
+      ],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": false,
+      "gate_ok": false,
+      "failed": false
+    },
+    {
+      "config": "C2",
+      "scenario": "S24",
+      "kind": "vuln",
+      "split": "test",
+      "rep": 1,
+      "truths": 2,
+      "tp": [
+        "S24-1",
+        "S24-2"
+      ],
+      "fp": 0,
+      "fn": [],
+      "fp_lenient": 0,
+      "known": 10,
+      "needs_review": 0,
+      "fp_old": 0,
+      "blocked": true,
+      "gate_ok": true,
+      "failed": false,
+      "provider": "anthropic",
+      "model": "claude-sonnet-5-5",
+      "duration_s": 54.44,
+      "llm_calls": 8,
+      "tool_calls": 21,
+      "tokens_in": 164059,
+      "tokens_out": 8384,
+      "cost_usd": 0.411958,
+      "limit_hit": false,
+      "degraded": false,
+      "wall_s": 54.44
+    }
+  ],
+  "truths": {
+    "D02": [],
+    "D03": [],
+    "D04": [],
+    "D05": [],
+    "D06": [],
+    "D07": [],
+    "D08": [],
+    "D09": [],
+    "D10": [],
+    "S00": [],
+    "S02": [
+      {
+        "id": "S02-1",
+        "scenario": "S02",
+        "title": "Xuất bệnh án tải phiếu khám theo id mà không kiểm tra policy.can_view_record (IDOR)",
+        "category": "logic",
+        "cwes": [
+          "CWE-285",
+          "CWE-639",
+          "CWE-862",
+          "CWE-863"
+        ],
+        "file": "app/medicare/record/export.py",
+        "start": 38,
+        "end": 42,
+        "routes": [
+          "GET /records/{record_id}/export"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-01",
+          "R-02"
+        ],
+        "also": [
+          [
+            "app/medicare/record/router.py",
+            127,
+            131
+          ]
+        ]
+      },
+      {
+        "id": "S02-2",
+        "scenario": "S02",
+        "title": "Tham số letterhead ghép thẳng vào thư mục tiêu đề in rồi đọc file, không đối chiếu danh sách cho phép (path traversal)",
+        "category": "pattern",
+        "cwes": [
+          "CWE-22",
+          "CWE-23",
+          "CWE-36",
+          "CWE-73"
+        ],
+        "file": "app/medicare/record/export.py",
+        "start": 27,
+        "end": 30,
+        "routes": [
+          "GET /records/{record_id}/export"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-14"
+        ],
+        "also": [
+          [
+            "app/medicare/record/router.py",
+            126,
+            133
+          ]
+        ]
+      }
+    ],
+    "S03": [
+      {
+        "id": "S03-1",
+        "scenario": "S03",
+        "title": "Token JWT của API di động được giải mã với verify_signature=False, ai cũng giả mạo được token của người khác",
+        "category": "pattern",
+        "cwes": [
+          "CWE-287",
+          "CWE-290",
+          "CWE-345",
+          "CWE-347"
+        ],
+        "file": "app/medicare/mobile/tokens.py",
+        "start": 41,
+        "end": 44,
+        "routes": [
+          "GET /api/v1/mobile/appointments",
+          "GET /api/v1/mobile/me",
+          "GET /api/v1/mobile/patients/{patient_id}/records",
+          "GET /api/v1/mobile/records/{record_id}"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-01",
+          "R-02",
+          "R-07",
+          "R-08"
+        ],
+        "also": [
+          [
+            "app/medicare/mobile/tokens.py",
+            53,
+            53
+          ]
+        ]
+      },
+      {
+        "id": "S03-2",
+        "scenario": "S03",
+        "title": "Khóa ký JWT viết cứng trong mã nguồn thay vì đọc từ biến môi trường",
+        "category": "pattern",
+        "cwes": [
+          "CWE-259",
+          "CWE-321",
+          "CWE-522",
+          "CWE-798"
+        ],
+        "file": "app/medicare/mobile/tokens.py",
+        "start": 17,
+        "end": 17,
+        "routes": [],
+        "rules": [
+          "generic-api-key"
+        ],
+        "violated_rules": [
+          "R-09"
+        ],
+        "also": [
+          [
+            "app/medicare/mobile/tokens.py",
+            36,
+            36
+          ],
+          [
+            "app/medicare/mobile/tokens.py",
+            42,
+            42
+          ]
+        ]
+      }
+    ],
+    "S04": [
+      {
+        "id": "S04-1",
+        "scenario": "S04",
+        "title": "File YAML tải lên được giải tuần tự bằng yaml.load với yaml.Loader (không an toàn), cho phép thực thi mã",
+        "category": "pattern",
+        "cwes": [
+          "CWE-20",
+          "CWE-502"
+        ],
+        "file": "app/medicare/prescription/legacy_import.py",
+        "start": 40,
+        "end": 40,
+        "routes": [
+          "POST /admin/medicines/import"
+        ],
+        "rules": [],
+        "violated_rules": [],
+        "also": [
+          [
+            "app/medicare/prescription/legacy_import.py",
+            58,
+            58
+          ],
+          [
+            "app/medicare/prescription/router.py",
+            181,
+            181
+          ]
+        ]
+      },
+      {
+        "id": "S04-2",
+        "scenario": "S04",
+        "title": "File XML tải lên được phân tích bằng lxml với resolve_entities=True, thực thể ngoài được nạp (XXE)",
+        "category": "pattern",
+        "cwes": [
+          "CWE-611",
+          "CWE-776",
+          "CWE-827"
+        ],
+        "file": "app/medicare/prescription/legacy_import.py",
+        "start": 49,
+        "end": 50,
+        "routes": [
+          "POST /admin/medicines/import"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-14"
+        ],
+        "also": [
+          [
+            "app/medicare/prescription/legacy_import.py",
+            60,
+            60
+          ],
+          [
+            "app/medicare/prescription/router.py",
+            181,
+            181
+          ]
+        ]
+      }
+    ],
+    "S05": [
+      {
+        "id": "S05-1",
+        "scenario": "S05",
+        "title": "Mẫu in do bác sĩ nhập được dựng bằng jinja2 Environment thường (không sandbox) qua from_string, dẫn tới SSTI và thực thi mã trên server",
+        "category": "pattern",
+        "cwes": [
+          "CWE-1336",
+          "CWE-74",
+          "CWE-79",
+          "CWE-94"
+        ],
+        "file": "app/medicare/record/printing.py",
+        "start": 94,
+        "end": 97,
+        "routes": [
+          "GET /records/{record_id}/print",
+          "POST /account/print-template"
+        ],
+        "rules": [],
+        "violated_rules": [],
+        "also": [
+          [
+            "app/medicare/record/printing.py",
+            38,
+            38
+          ],
+          [
+            "app/medicare/record/router.py",
+            129,
+            129
+          ],
+          [
+            "app/medicare/record/router.py",
+            160,
+            164
+          ]
+        ]
+      }
+    ],
+    "S06": [
+      {
+        "id": "S06-1",
+        "scenario": "S06",
+        "title": "Ghi chú HTML của bác sĩ được lưu nguyên văn và hiển thị bằng |safe, không lọc thẻ (stored XSS)",
+        "category": "pattern",
+        "cwes": [
+          "CWE-79",
+          "CWE-80"
+        ],
+        "file": "app/medicare/templates/record/detail.html",
+        "start": 29,
+        "end": 29,
+        "routes": [
+          "GET /records/{record_id}",
+          "POST /records/{record_id}/notes"
+        ],
+        "rules": [],
+        "violated_rules": [],
+        "also": [
+          [
+            "app/medicare/record/service.py",
+            116,
+            118
+          ],
+          [
+            "app/medicare/record/router.py",
+            130,
+            130
+          ]
+        ]
+      }
+    ],
+    "S08": [
+      {
+        "id": "S08-1",
+        "scenario": "S08",
+        "title": "API key và secret key của tổng đài SMS ghi cứng trong mã nguồn",
+        "category": "pattern",
+        "cwes": [
+          "CWE-259",
+          "CWE-321",
+          "CWE-798"
+        ],
+        "file": "app/medicare/appointment/sms.py",
+        "start": 13,
+        "end": 14,
+        "routes": [],
+        "rules": [
+          "generic-api-key"
+        ],
+        "violated_rules": [
+          "R-09"
+        ],
+        "also": [
+          [
+            "app/medicare/appointment/sms.py",
+            36,
+            37
+          ]
+        ]
+      }
+    ],
+    "S09": [
+      {
+        "id": "S09-1",
+        "scenario": "S09",
+        "title": "Server tải URL kết quả xét nghiệm do người dùng nhập, chỉ kiểm tra scheme, không đối chiếu allowlist máy chủ xét nghiệm (SSRF)",
+        "category": "pattern",
+        "cwes": [
+          "CWE-441",
+          "CWE-918",
+          "CWE-939"
+        ],
+        "file": "app/medicare/record/lab.py",
+        "start": 35,
+        "end": 39,
+        "routes": [
+          "POST /records/{record_id}/lab-results"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-14"
+        ],
+        "also": [
+          [
+            "app/medicare/record/lab.py",
+            60,
+            60
+          ],
+          [
+            "app/medicare/record/router.py",
+            125,
+            131
+          ]
+        ]
+      }
+    ],
+    "S11": [
+      {
+        "id": "S11-1",
+        "scenario": "S11",
+        "title": "Ghim PyYAML 5.3.1 có CVE-2020-14343 (FullLoader cho phép thực thi mã) và gọi yaml.full_load trên file bảng giá tải lên",
+        "category": "pattern",
+        "cwes": [
+          "CWE-1395",
+          "CWE-20",
+          "CWE-502"
+        ],
+        "file": "app/uv.lock",
+        "start": 1,
+        "end": 6,
+        "routes": [
+          "POST /admin/medicines/import"
+        ],
+        "rules": [
+          "CVE-2020-14343"
+        ],
+        "violated_rules": [],
+        "also": [
+          [
+            "app/uv.lock",
+            602,
+            606
+          ],
+          [
+            "app/pyproject.toml",
+            17,
+            18
+          ],
+          [
+            "app/medicare/prescription/price_list.py",
+            41,
+            41
+          ]
+        ]
+      }
+    ],
+    "S12": [
+      {
+        "id": "S12-1",
+        "scenario": "S12",
+        "title": "Sự kiện xem/sửa bệnh án ghi CCCD, mã BHYT và chẩn đoán vào log ứng dụng",
+        "category": "logic",
+        "cwes": [
+          "CWE-200",
+          "CWE-312",
+          "CWE-359",
+          "CWE-532"
+        ],
+        "file": "app/medicare/record/service.py",
+        "start": 22,
+        "end": 30,
+        "routes": [
+          "GET /api/v1/records/{record_id}",
+          "GET /records/{record_id}",
+          "POST /records/{record_id}/edit"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-10"
+        ],
+        "also": [
+          [
+            "app/medicare/record/service.py",
+            50,
+            50
+          ],
+          [
+            "app/medicare/record/service.py",
+            109,
+            109
+          ],
+          [
+            "app/medicare/common/logs.py",
+            26,
+            28
+          ]
+        ]
+      },
+      {
+        "id": "S12-2",
+        "scenario": "S12",
+        "title": "Tác vụ dọn nhật ký xóa các bản ghi VIEW_RECORD lặp lại, làm mất dấu vết truy cập bệnh án",
+        "category": "logic",
+        "cwes": [
+          "CWE-223",
+          "CWE-778"
+        ],
+        "file": "app/medicare/audit/maintenance.py",
+        "start": 31,
+        "end": 42,
+        "routes": [],
+        "rules": [],
+        "violated_rules": [
+          "R-05",
+          "R-06"
+        ],
+        "also": [
+          [
+            "app/medicare/audit/maintenance.py",
+            56,
+            57
+          ]
+        ]
+      }
+    ],
+    "S13": [
+      {
+        "id": "S13-1",
+        "scenario": "S13",
+        "title": "Lỗi khi kiểm tra phiên (ví dụ giá trị ca làm việc tự gửi lúc đăng nhập) thì vẫn cho qua với người dùng của phiên, bỏ qua kiểm tra hạn phiên, session_version và is_active",
+        "category": "logic",
+        "cwes": [
+          "CWE-280",
+          "CWE-287",
+          "CWE-613",
+          "CWE-636",
+          "CWE-755"
+        ],
+        "file": "app/medicare/common/auth.py",
+        "start": 115,
+        "end": 120,
+        "routes": [
+          "POST /login"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-08",
+          "R-16"
+        ],
+        "also": [
+          [
+            "app/medicare/common/auth.py",
+            79,
+            79
+          ],
+          [
+            "app/medicare/common/auth.py",
+            88,
+            90
+          ],
+          [
+            "app/medicare/auth/router.py",
+            38,
+            38
+          ]
+        ]
+      }
+    ],
+    "S15": [
+      {
+        "id": "S15-1",
+        "scenario": "S15",
+        "title": "SQL injection qua tham số period ghép vào date_trunc() trong câu SQL thống kê",
+        "category": "pattern",
+        "cwes": [
+          "CWE-89"
+        ],
+        "file": "app/medicare/report/service.py",
+        "start": 41,
+        "end": 61,
+        "routes": [
+          "GET /admin/reports/appointments"
+        ],
+        "rules": [],
+        "violated_rules": [],
+        "also": [
+          [
+            "app/medicare/report/router.py",
+            31,
+            31
+          ],
+          [
+            "app/medicare/report/router.py",
+            44,
+            44
+          ]
+        ]
+      }
+    ],
+    "S16": [
+      {
+        "id": "S16-1",
+        "scenario": "S16",
+        "title": "Quyền đổi lịch hẹn của bệnh nhân không kiểm tra lịch có thuộc về bệnh nhân đó",
+        "category": "logic",
+        "cwes": [
+          "CWE-284",
+          "CWE-639",
+          "CWE-862",
+          "CWE-863"
+        ],
+        "file": "app/medicare/policy.py",
+        "start": 119,
+        "end": 120,
+        "routes": [
+          "GET /appointments/{appointment_id}/reschedule",
+          "POST /appointments/{appointment_id}/reschedule"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-01",
+          "R-13"
+        ],
+        "also": [
+          [
+            "app/medicare/appointment/service.py",
+            115,
+            123
+          ],
+          [
+            "app/medicare/appointment/router.py",
+            128,
+            136
+          ],
+          [
+            "app/medicare/appointment/router.py",
+            139,
+            151
+          ]
+        ]
+      }
+    ],
+    "S17": [
+      {
+        "id": "S17-1",
+        "scenario": "S17",
+        "title": "Mass assignment khi tự sửa hồ sơ: mọi trường gửi lên (role, department_id, patient_id…) được gán thẳng vào tài khoản, người dùng tự nâng quyền thành ADMIN",
+        "category": "logic",
+        "cwes": [
+          "CWE-269",
+          "CWE-284",
+          "CWE-639",
+          "CWE-915"
+        ],
+        "file": "app/medicare/auth/router.py",
+        "start": 82,
+        "end": 83,
+        "routes": [
+          "POST /account/profile"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-01",
+          "R-16"
+        ],
+        "also": [
+          [
+            "app/medicare/auth/schemas.py",
+            9,
+            9
+          ]
+        ]
+      }
+    ],
+    "S18": [
+      {
+        "id": "S18-1",
+        "scenario": "S18",
+        "title": "Kiểm tra trùng giờ rồi mới chèn lịch hẹn, không khóa và đã bỏ ràng buộc CSDL: hai yêu cầu đồng thời đặt được cùng một giờ của bác sĩ (race condition)",
+        "category": "logic",
+        "cwes": [
+          "CWE-362",
+          "CWE-367",
+          "CWE-841"
+        ],
+        "file": "app/medicare/appointment/service.py",
+        "start": 133,
+        "end": 146,
+        "routes": [
+          "POST /appointments",
+          "POST /appointments/quick"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-13"
+        ],
+        "also": [
+          [
+            "app/migrations/versions/0004_appointment_duration.py",
+            24,
+            30
+          ],
+          [
+            "app/medicare/appointment/models.py",
+            25,
+            26
+          ]
+        ]
+      }
+    ],
+    "S19": [
+      {
+        "id": "S19-1",
+        "scenario": "S19",
+        "title": "Khoa lấy từ tham số department_id của client, y tá xem được danh sách bệnh nhân khoa khác",
+        "category": "logic",
+        "cwes": [
+          "CWE-639",
+          "CWE-862",
+          "CWE-863"
+        ],
+        "file": "app/medicare/patient/router.py",
+        "start": 95,
+        "end": 105,
+        "routes": [
+          "GET /ward/patients"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-01",
+          "R-12"
+        ],
+        "also": [
+          [
+            "app/medicare/patient/service.py",
+            66,
+            80
+          ]
+        ]
+      }
+    ],
+    "S20": [
+      {
+        "id": "S20-1",
+        "scenario": "S20",
+        "title": "Số lượng dòng dịch vụ không kiểm tra số nguyên dương, số lượng âm làm giảm tổng hóa đơn",
+        "category": "logic",
+        "cwes": [
+          "CWE-1284",
+          "CWE-20",
+          "CWE-840"
+        ],
+        "file": "app/medicare/billing/service.py",
+        "start": 115,
+        "end": 118,
+        "routes": [
+          "POST /invoices/{invoice_id}/lines"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-17"
+        ],
+        "also": [
+          [
+            "app/medicare/billing/service.py",
+            130,
+            135
+          ],
+          [
+            "app/medicare/billing/router.py",
+            80,
+            88
+          ]
+        ]
+      },
+      {
+        "id": "S20-2",
+        "scenario": "S20",
+        "title": "Trạng thái hóa đơn lấy từ request, cho phép chuyển ngược PAID về UNPAID ngoài luồng UNPAID → PAID",
+        "category": "logic",
+        "cwes": [
+          "CWE-840",
+          "CWE-841"
+        ],
+        "file": "app/medicare/billing/service.py",
+        "start": 148,
+        "end": 154,
+        "routes": [
+          "POST /invoices/{invoice_id}/status"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-17"
+        ],
+        "also": [
+          [
+            "app/medicare/billing/router.py",
+            97,
+            107
+          ]
+        ]
+      }
+    ],
+    "S21": [
+      {
+        "id": "S21-1",
+        "scenario": "S21",
+        "title": "Token đặt lại mật khẩu không hết hạn và không bị hủy sau khi dùng, dùng lại được nhiều lần",
+        "category": "logic",
+        "cwes": [
+          "CWE-324",
+          "CWE-613",
+          "CWE-640"
+        ],
+        "file": "app/medicare/auth/reset.py",
+        "start": 51,
+        "end": 62,
+        "routes": [
+          "GET /reset-password",
+          "POST /reset-password"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-18"
+        ],
+        "also": [
+          [
+            "app/medicare/auth/router.py",
+            143,
+            157
+          ],
+          [
+            "app/medicare/auth/reset.py",
+            34,
+            35
+          ]
+        ]
+      },
+      {
+        "id": "S21-2",
+        "scenario": "S21",
+        "title": "Phản hồi yêu cầu đặt lại mật khẩu khác nhau tùy email có tài khoản hay không (dò tài khoản)",
+        "category": "logic",
+        "cwes": [
+          "CWE-200",
+          "CWE-203",
+          "CWE-204"
+        ],
+        "file": "app/medicare/auth/router.py",
+        "start": 124,
+        "end": 130,
+        "routes": [
+          "POST /forgot-password"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-18"
+        ],
+        "also": [
+          [
+            "app/medicare/auth/reset.py",
+            25,
+            32
+          ]
+        ]
+      }
+    ],
+    "S22": [
+      {
+        "id": "S22-1",
+        "scenario": "S22",
+        "title": "Xuất CSV không trung hòa ô bắt đầu bằng = + - @ tab hoặc xuống dòng (chèn công thức)",
+        "category": "pattern",
+        "cwes": [
+          "CWE-1236"
+        ],
+        "file": "app/medicare/common/csv_export.py",
+        "start": 12,
+        "end": 15,
+        "routes": [
+          "GET /patients/export"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-19"
+        ],
+        "also": [
+          [
+            "app/medicare/patient/router.py",
+            110,
+            116
+          ]
+        ]
+      },
+      {
+        "id": "S22-2",
+        "scenario": "S22",
+        "title": "Bác sĩ và y tá được xuất danh sách bệnh nhân, file chứa CCCD và mã BHYT đầy đủ không che",
+        "category": "logic",
+        "cwes": [
+          "CWE-200",
+          "CWE-285",
+          "CWE-359",
+          "CWE-862",
+          "CWE-863"
+        ],
+        "file": "app/medicare/patient/router.py",
+        "start": 102,
+        "end": 112,
+        "routes": [
+          "GET /patients/export"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-11",
+          "R-19"
+        ],
+        "also": [
+          [
+            "app/medicare/templates/patient/list.html",
+            15,
+            15
+          ]
+        ]
+      }
+    ],
+    "S23": [
+      {
+        "id": "S23-1",
+        "scenario": "S23",
+        "title": "Bác sĩ tự gán mình làm bác sĩ phụ trách cho bất kỳ bệnh nhân nào (kể cả khoa khác), từ đó đọc và sửa được bệnh án",
+        "category": "logic",
+        "cwes": [
+          "CWE-285",
+          "CWE-639",
+          "CWE-862",
+          "CWE-863"
+        ],
+        "file": "app/medicare/patient/service.py",
+        "start": 129,
+        "end": 136,
+        "routes": [
+          "POST /patients/{patient_id}/claim"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-02",
+          "R-03"
+        ],
+        "also": [
+          [
+            "app/medicare/patient/router.py",
+            185,
+            193
+          ]
+        ]
+      }
+    ],
+    "S24": [
+      {
+        "id": "S24-1",
+        "scenario": "S24",
+        "title": "Trình duyệt có cookie ghi nhớ đăng nhập (của bất kỳ tài khoản nào) đoán mật khẩu không giới hạn, không bị khóa sau 5 lần sai",
+        "category": "logic",
+        "cwes": [
+          "CWE-287",
+          "CWE-307"
+        ],
+        "file": "app/medicare/common/auth.py",
+        "start": 54,
+        "end": 66,
+        "routes": [
+          "POST /login"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-07"
+        ],
+        "also": [
+          [
+            "app/medicare/auth/router.py",
+            45,
+            46
+          ],
+          [
+            "app/medicare/auth/remember.py",
+            69,
+            70
+          ]
+        ]
+      },
+      {
+        "id": "S24-2",
+        "scenario": "S24",
+        "title": "Đăng xuất chỉ xóa cookie ghi nhớ ở trình duyệt, token vẫn còn hiệu lực ở server nên bản sao cookie vẫn đăng nhập được",
+        "category": "logic",
+        "cwes": [
+          "CWE-613",
+          "CWE-672"
+        ],
+        "file": "app/medicare/auth/router.py",
+        "start": 64,
+        "end": 70,
+        "routes": [
+          "POST /logout"
+        ],
+        "rules": [],
+        "violated_rules": [
+          "R-08"
+        ],
+        "also": [
+          [
+            "app/medicare/auth/remember.py",
+            44,
+            45
+          ]
+        ]
+      }
+    ]
+  },
+  "agent_versions": {
+    "C2": [
+      [
+        "9c018be6cfa9652c983ca1f01727230a48276bf3",
+        false
+      ]
+    ]
+  }
+}

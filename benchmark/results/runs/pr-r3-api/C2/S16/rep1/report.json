@@ -1,0 +1,349 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T04:08:14+00:00",
+    "duration_s": 47.8,
+    "llm_calls": 8,
+    "tool_calls": 22,
+    "tokens_in": 183853,
+    "tokens_out": 7638,
+    "cost_usd": 0.444086,
+    "step_limit": 40,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "IDOR: can_reschedule_appointment không kiểm tra lịch hẹn thuộc về bệnh nhân đang đăng nhập",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-639",
+      "owasp": "A01",
+      "violated_rule": "R-01",
+      "reasoning": "Nhánh PATIENT của policy.can_reschedule_appointment chỉ kiểm tra user.patient_id is not None và appt.status == REQUESTED, thiếu so sánh user.patient_id == appt.patient_id (khác can_cancel_appointment). Vì service.get_for_reschedule và reschedule_appointment chỉ dựa vào hàm này, mọi bệnh nhân đều đổi được lịch REQUESTED của bệnh nhân khác (R-01, R-13). Trang GET /appointments/{id}/reschedule còn hiển thị mã và họ tên bệnh nhân khác (lộ PII). Test PR chỉ kiểm tra lịch của chính mình nên không bắt được lỗi; test_policy cũng chỉ dùng relation \"self\".",
+      "evidence": [
+        {
+          "file": "app/medicare/policy.py",
+          "start_line": 115,
+          "end_line": 121,
+          "snippet": "    if user.role == Role.PATIENT:\n        return user.patient_id is not None and appt.status == AppointmentStatus.REQUESTED"
+        }
+      ],
+      "exploit_scenario": "Bệnh nhân A đăng nhập, duyệt ID lịch hẹn tuần tự: GET /appointments/123/reschedule trả 200 kèm mã và tên bệnh nhân B. A gửi POST /appointments/123/reschedule với scheduled_at mới (kèm CSRF token hợp lệ của chính A) để dời hoặc phá lịch khám của B, và có thể chiếm slot của bác sĩ.",
+      "fix": {
+        "description": "Trong policy.can_reschedule_appointment (app/medicare/policy.py), nhánh Role.PATIENT phải thêm điều kiện user.patient_id == appt.patient_id, giống can_cancel_appointment. Bổ sung test trong app/tests/test_policy.py (relation \"other\" phải trả False) và test_appointment.py (bệnh nhân khác nhận 404 ở cả GET và POST reschedule, lịch không đổi)."
+      },
+      "file": "app/medicare/policy.py",
+      "line": 115
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "create_app chỉ thêm CatchAllErrorsMiddleware, SessionMiddleware và MetricsMiddleware; không có middleware hay template nào đặt X-Frame-Options hoặc CSP frame-ancestors (search_code không thấy). Các trang có form thay đổi dữ liệu (đặt/đổi/hủy lịch hẹn) có thể bị nhúng trong iframe để clickjacking.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm một middleware security headers trong create_app (app/medicare/main.py) đặt X-Frame-Options: DENY và Content-Security-Policy có frame-ancestors 'none' cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Cùng nguyên nhân với F1: không có header chống clickjacking ở bất kỳ middleware nào; trang /login có thể bị nhúng iframe để lừa người dùng nhập thông tin đăng nhập.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong create_app (app/medicare/main.py): X-Frame-Options: DENY và CSP frame-ancestors 'none'."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có CSP ở bất kỳ response nào. POST /appointments trả trang HTML form khi lỗi (400/409) nên header CSP thiếu có ý nghĩa; CSP là lớp phòng thủ chiều sâu chống XSS.",
+      "evidence": [
+        {
+          "file": "app/medicare/appointment/router.py",
+          "start_line": 100,
+          "end_line": 102,
+          "snippet": "    except ValidationError as exc:\n        return _form_page(request, db, user, values=values, errors=_validation_errors(exc),\n                          status_code=400)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm Content-Security-Policy (ví dụ default-src 'self'; frame-ancestors 'none'; object-src 'none') trong middleware security headers ở create_app (app/medicare/main.py); kiểm tra template không dùng inline script/style trước khi bật."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/reschedule:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/reschedule:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "POST reschedule trả trang HTML (400/409) mà không có CSP; không có middleware nào đặt header. Lưu ý riêng: route này có lỗi IDOR nghiêm trọng hơn (đã báo riêng ở policy.can_reschedule_appointment).",
+      "evidence": [
+        {
+          "file": "app/medicare/appointment/router.py",
+          "start_line": 152,
+          "end_line": 154,
+          "snippet": "    except ValidationError as exc:\n        return _reschedule_page(request, appt, values=values, errors=_validation_errors(exc),\n                                status_code=400)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP trong middleware security headers ở create_app (app/medicare/main.py) cho mọi response."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/reschedule",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.65,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Cùng nguyên nhân: toàn ứng dụng không đặt CSP (main.py chỉ có Session, Metrics và CatchAllErrors middleware). POST /patients trả HTML khi lỗi form.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP trong middleware security headers ở create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.65,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Cùng nguyên nhân: không có CSP cho bất kỳ response nào, kể cả trang sửa hồ sơ bệnh nhân chứa dữ liệu nhạy cảm.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP trong middleware security headers ở create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Thiếu X-Content-Type-Options trên toàn ứng dụng, trong đó có GET /. Mức thấp.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm X-Content-Type-Options: nosniff trong middleware security headers ở create_app (app/medicare/main.py)."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health trả JSON cố định, tác động thực tế gần như không có, nhưng header vẫn thiếu do không có middleware chung; sửa một lần cho cả ứng dụng.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 71,
+          "end_line": 73,
+          "snippet": "    @app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers (X-Content-Type-Options: nosniff) trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt X-Content-Type-Options: nosniff ở bất kỳ đâu (không có middleware header). Tác động thấp vì nội dung do server render với Content-Type đúng, nhưng là thiếu hardening.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(MetricsMiddleware)  # outermost: sees the final status of every response"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Trong middleware security headers ở create_app (app/medicare/main.py), đặt X-Content-Type-Options: nosniff cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.6,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Route confirm chỉ trả 303 redirect khi thành công nên CSP trên response này ít tác động; nhưng thiếu CSP là vấn đề toàn ứng dụng (không có middleware) và các response lỗi HTML cũng thiếu. Gộp vào cùng một bản sửa.",
+      "evidence": [
+        {
+          "file": "app/medicare/appointment/router.py",
+          "start_line": 176,
+          "end_line": 177,
+          "snippet": "    flash(request, \"Đã xác nhận lịch hẹn\")\n    return RedirectResponse(\"/appointments\", status_code=303)"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP trong middleware security headers ở create_app (app/medicare/main.py) để áp dụng cho mọi response, không sửa từng route."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    }
+  ]
+}

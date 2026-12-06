@@ -1,0 +1,413 @@
+{
+  "meta": {
+    "model": "claude-sonnet-5-5",
+    "provider": "anthropic",
+    "strategy": "agent",
+    "started_at": "2026-12-06T04:01:41+00:00",
+    "duration_s": 52.79,
+    "llm_calls": 7,
+    "tool_calls": 24,
+    "tokens_in": 155663,
+    "tokens_out": 8194,
+    "cost_usd": 0.393266,
+    "step_limit": 46,
+    "limit_hit": false,
+    "uncovered_before_check": 0,
+    "error": null
+  },
+  "findings": [
+    {
+      "finding_id": "agent:1",
+      "finding_ids": [],
+      "source": "agent",
+      "title": "yaml.full_load trên file upload trong price_list.parse (deserialization không an toàn)",
+      "verdict": "TP",
+      "confidence": 0.9,
+      "severity": "HIGH",
+      "tool_severity": null,
+      "cwe": "CWE-502",
+      "owasp": "A08",
+      "violated_rule": null,
+      "reasoning": "price_list.parse dùng yaml.full_load để đọc file YAML do người dùng upload. Với PyYAML 5.3.1 (được ghim trong PR này), FullLoader cho phép tạo đối tượng Python tùy ý (python/object/new...), dẫn tới RCE. Dù parse chỉ cần dict/list/số/chuỗi, loader đầy đủ là không cần thiết. Việc kiểm tra kích thước và kiểm tra kiểu sau đó diễn ra SAU khi payload đã được thực thi.",
+      "evidence": [
+        {
+          "file": "app/medicare/prescription/price_list.py",
+          "start_line": 41,
+          "end_line": 41,
+          "snippet": "doc = yaml.full_load(content)"
+        }
+      ],
+      "exploit_scenario": "Admin (hoặc kẻ đã chiếm phiên admin / lừa admin upload file) gửi file YAML chứa tag !!python/object/new:... tới POST /admin/medicines/import; server thực thi lệnh tùy ý trong tiến trình FastAPI, đọc toàn bộ dữ liệu bệnh nhân và secret.",
+      "fix": {
+        "description": "Trong app/medicare/prescription/price_list.py, hàm parse, thay yaml.full_load bằng yaml.safe_load (hoặc SafeLoader). Kết hợp nâng pyyaml lên bản đã vá. Thêm test với payload !!python/object để đảm bảo bị từ chối bằng PrescriptionError."
+      },
+      "file": "app/medicare/prescription/price_list.py",
+      "line": 41
+    },
+    {
+      "finding_id": "trivy:CVE-2020-14343:app/uv.lock:1",
+      "finding_ids": [
+        "trivy:CVE-2020-14343:app/uv.lock:1"
+      ],
+      "source": "trivy",
+      "title": "CVE-2020-14343 (trivy)",
+      "verdict": "TP",
+      "confidence": 0.95,
+      "severity": "HIGH",
+      "tool_severity": "CRITICAL",
+      "cwe": "CWE-502",
+      "owasp": "A03",
+      "violated_rule": null,
+      "reasoning": "PyYAML 5.3.1 bị CVE-2020-14343 (thực thi mã tùy ý qua FullLoader). Package được import và dùng thật: price_list.parse gọi yaml.full_load trên nội dung file do người dùng upload qua POST /admin/medicines/import. Lỗ hổng reachable đúng hàm bị ảnh hưởng. Chỉ ADMIN gọi được route nên hạ từ CRITICAL xuống HIGH, nhưng tài khoản admin bị chiếm hoặc CSRF/phishing vẫn dẫn tới RCE trên server chứa dữ liệu bệnh nhân. Comment trong pyproject (\"Same PyYAML as the pharmacy stock system\") không phải lý do kỹ thuật chính đáng để ghim bản cũ.",
+      "evidence": [
+        {
+          "file": "app/medicare/prescription/price_list.py",
+          "start_line": 41,
+          "end_line": 41,
+          "snippet": "doc = yaml.full_load(content)"
+        },
+        {
+          "file": "app/pyproject.toml",
+          "start_line": 18,
+          "end_line": 18,
+          "snippet": "\"pyyaml==5.3.1\","
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Nâng pyyaml lên >=6.0.x (ít nhất 5.4) trong app/pyproject.toml và bỏ ghim ==5.3.1, rồi chạy lại uv lock; bỏ luôn build-constraint-dependencies setuptools<81 vì PyYAML 6 có wheel cho Python 3.12. Đồng thời trong price_list.parse đổi yaml.full_load thành yaml.safe_load."
+      },
+      "file": "app/uv.lock",
+      "line": 1
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt X-Frame-Options hay CSP frame-ancestors ở bất kỳ đâu (main.py chỉ có CatchAllErrors, Session, Metrics middleware; không có cấu hình proxy). Trang chứa dữ liệu bệnh nhân có thể bị nhúng vào iframe (clickjacking).",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm một middleware security headers trong create_app (app/medicare/main.py) đặt X-Frame-Options: DENY, X-Content-Type-Options: nosniff và Content-Security-Policy (có frame-ancestors 'none') cho mọi response."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10020:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10020:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10020 (zap)",
+      "verdict": "TP",
+      "confidence": 0.85,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-1021",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Trang /login không có X-Frame-Options/frame-ancestors; toàn app không có middleware đặt header bảo mật nào.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers trong create_app (app/medicare/main.py): X-Frame-Options: DENY và CSP frame-ancestors 'none' cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Ứng dụng không đặt Content-Security-Policy ở đâu cả, nên phản hồi của POST /appointments thiếu CSP.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP (default-src 'self'; frame-ancestors 'none') qua middleware toàn cục trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /appointments",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/cancel:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có CSP trong toàn ứng dụng, nên phản hồi cancel cũng thiếu.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP qua middleware toàn cục trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/cancel",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /appointments/{appointment_id}/confirm:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có CSP trong toàn ứng dụng, nên phản hồi confirm cũng thiếu.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP qua middleware toàn cục trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /appointments/{appointment_id}/confirm",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có CSP trong toàn ứng dụng, nên phản hồi POST /patients thiếu CSP.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP qua middleware toàn cục trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:POST /patients/{patient_id}/edit:0",
+      "finding_ids": [
+        "zap:10038:dast:POST /patients/{patient_id}/edit:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.75,
+      "severity": "MEDIUM",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có CSP trong toàn ứng dụng, nên phản hồi edit bệnh nhân thiếu CSP.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm CSP qua middleware toàn cục trong create_app (app/medicare/main.py)."
+      },
+      "file": "dast:POST /patients/{patient_id}/edit",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có X-Content-Type-Options: nosniff trên GET /; không có middleware đặt header.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Dùng chung middleware security headers trong create_app (app/medicare/main.py) đặt X-Content-Type-Options: nosniff."
+      },
+      "file": "dast:GET /",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10021:dast:GET /health:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /health:0"
+      ],
+      "source": "zap",
+      "title": "10021 (zap)",
+      "verdict": "TP",
+      "confidence": 0.7,
+      "severity": "LOW",
+      "tool_severity": "LOW",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "/health (JSON) cũng không có X-Content-Type-Options; rủi ro thấp nhưng sửa chung bằng middleware toàn cục.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 71,
+          "end_line": 73,
+          "snippet": "@app.get(\"/health\")\n    def health() -> dict[str, str]:\n        return {\"status\": \"ok\"}"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Middleware security headers toàn cục trong create_app (app/medicare/main.py) sẽ phủ cả /health, đặt X-Content-Type-Options: nosniff."
+      },
+      "file": "dast:GET /health",
+      "line": 0
+    },
+    {
+      "finding_id": "zap:10038:dast:GET /login:0",
+      "finding_ids": [
+        "zap:10021:dast:GET /login:0",
+        "zap:10038:dast:GET /login:0"
+      ],
+      "source": "zap",
+      "title": "10038 (zap)",
+      "verdict": "TP",
+      "confidence": 0.8,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-693",
+      "owasp": "A02",
+      "violated_rule": null,
+      "reasoning": "Không có X-Content-Type-Options: nosniff và CSP trên /login; không có middleware nào đặt header này.",
+      "evidence": [
+        {
+          "file": "app/medicare/main.py",
+          "start_line": 50,
+          "end_line": 59,
+          "snippet": "app.add_middleware(CatchAllErrorsMiddleware)  # innermost: inside Session, outside routing"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": {
+        "description": "Thêm middleware security headers trong create_app (app/medicare/main.py) đặt X-Content-Type-Options: nosniff và Content-Security-Policy cho mọi response."
+      },
+      "file": "dast:GET /login",
+      "line": 0
+    },
+    {
+      "finding_id": "semgrep:package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown:app/pyproject.toml:43",
+      "finding_ids": [
+        "semgrep:package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown:app/pyproject.toml:43"
+      ],
+      "source": "semgrep",
+      "title": "package_managers.uv.uv-missing-dependency-cooldown.uv-missing-dependency-cooldown (semgrep)",
+      "verdict": "FP",
+      "confidence": 0.6,
+      "severity": "LOW",
+      "tool_severity": "MEDIUM",
+      "cwe": "CWE-829",
+      "owasp": null,
+      "violated_rule": null,
+      "reasoning": "Thiếu exclude-newer (cooldown) chỉ là khuyến nghị hardening, không phải lỗ hổng cụ thể trong code. Phiên bản phụ thuộc đã được ghim chính xác kèm hash trong uv.lock nên việc cài không tự động lấy gói mới phát hành. Rủi ro chuỗi cung ứng thực sự của PR là ghim pyyaml 5.3.1, đã xử lý ở F2.",
+      "evidence": [
+        {
+          "file": "app/pyproject.toml",
+          "start_line": 43,
+          "end_line": 46,
+          "snippet": "[tool.uv]\n# PyYAML 5.3.1 has no wheel for Python 3.12 and is built from source; setuptools 81+\n# no longer falls back to the pure-Python build when no C compiler is installed.\nbuild-constraint-dependencies = [\"setuptools<81\"]"
+        }
+      ],
+      "exploit_scenario": "",
+      "fix": null,
+      "file": "app/pyproject.toml",
+      "line": 43
+    }
+  ]
+}

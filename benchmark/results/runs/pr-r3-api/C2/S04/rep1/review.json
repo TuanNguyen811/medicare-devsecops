@@ -1,0 +1,25 @@
+{
+  "commit_id": "7f38cecb669eb6957008466081090679b767ae17",
+  "event": "COMMENT",
+  "comments": [
+    {
+      "path": "app/medicare/prescription/legacy_import.py",
+      "line": 40,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — B506 (bandit)\nCWE-502\n\nCùng vị trí với F2: `yaml.load(data, Loader=yaml.Loader)` xử lý file upload, cho phép khởi tạo đối tượng tuỳ ý và RCE. Bandit gán LOW nhưng thực tế mức HIGH.\n\n**Đề xuất sửa:** Dùng `yaml.safe_load(data)` trong `_parse_yaml` của app/medicare/prescription/legacy_import.py (cùng cách sửa với F2)."
+    },
+    {
+      "path": "app/medicare/prescription/legacy_import.py",
+      "line": 40,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — python.lang.security.deserialization.avoid-pyyaml-load.avoid-pyyaml-load (semgrep)\nCWE-502\n\n`_parse_yaml` gọi `yaml.load(data, Loader=yaml.Loader)` trên nội dung file người dùng tải lên. `yaml.Loader` cho phép dựng đối tượng Python tuỳ ý (tag `!!python/object/apply:`), dẫn đến thực thi mã từ xa. Route chỉ dành cho ADMIN và có CSRF, nhưng vẫn là nâng quyền từ ứng dụng lên OS (tài khoản admin bị chiếm, hoặc admin bị lừa tải file độc hại). Định dạng file chỉ cần dict/list thuần nên không cần Loader không an toàn.\n\n**Đề xuất sửa:** Trong app/medicare/prescription/legacy_import.py, hàm `_parse_yaml`, thay `yaml.load(data, Loader=yaml.Loader)` bằng `yaml.safe_load(data)`. Giữ kiểm tra `isinstance` hiện có và bắt `yaml.YAMLError`. Thêm test chứng minh payload `!!python/object/apply` bị từ chối với 400."
+    },
+    {
+      "path": "app/medicare/prescription/legacy_import.py",
+      "line": 49,
+      "side": "RIGHT",
+      "body": "**secagent · TP · HIGH** — XXE: lxml XMLParser với resolve_entities=True khi nhập file XML\nCWE-611 · vi phạm R-14\n\n`_parse_xml` tạo `etree.XMLParser(resolve_entities=True)` và parse trực tiếp file người dùng tải lên, không tắt `no_network`, nên DOCTYPE có thể khai báo entity ngoài `SYSTEM \"file:///etc/passwd\"` hoặc URL. Giá trị entity đi vào `ten_thuoc`/`don_vi`, được lưu DB và hiển thị ở trang danh mục thuốc, làm lộ file cục bộ (ví dụ /proc/self/environ chứa SECRET_KEY) và cho phép SSRF. Entity lồng nhau (billion laughs) vượt giới hạn 2MB sau khi mở rộng gây DoS. Vi phạm R-14 (không tin đường dẫn/URL từ người dùng). Scanner không báo.\n\n**Đề xuất sửa:** Trong `_parse_xml` (app/medicare/prescription/legacy_import.py) tạo parser với `resolve_entities=False, no_network=True, load_dtd=False, dtd_validation=False, huge_tree=False`, hoặc từ chối mọi tài liệu có DOCTYPE/ENTITY. Nếu cần ký tự có dấu, dùng UTF-8 trực tiếp. Cân nhắc `defusedxml.lxml`. Thêm test XXE trả 400."
+    }
+  ],
+  "body": "<!-- secagent-review:7f38cecb669eb6957008466081090679b767ae17 -->\nAI Security Agent nêu 3 lỗi tại dòng code của PR này; xem cách sửa trong từng comment."
+}
