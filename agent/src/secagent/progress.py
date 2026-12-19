@@ -203,6 +203,9 @@ class Progress:
             self._line(f"      {mark} Báo lỗ hổng mới: {one_line(args.get('title'), 120)} · "
                        f"{one_line(args.get('severity'), 20)} · {one_line(args.get('cwe'), 20)} "
                        f"· {one_line(where, 140)}")
+        elif name == "finish" and data["result"].startswith("WARNING"):
+            self._line("      ⚠ AI muốn kết thúc phiên nhưng còn cụm chưa có kết luận → "
+                       "nhắc AI nộp tiếp")
         elif name == "finish":
             summary = one_line(args.get("summary", ""), 300)
             self._line(f"      {mark} Kết thúc phiên" + (f": {summary}" if summary else ""))

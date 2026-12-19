@@ -191,6 +191,18 @@ def test_ci_log_cannot_inject_workflow_commands_or_leak_secrets(tmp_path, capsys
     assert not any(key in x for x in lines)
 
 
+def test_ci_log_shows_a_refused_finish(tmp_path, capsys):
+    repo, base, head, sarif_dir, line = scenario(tmp_path)
+    llm = ScriptedLLM([
+        reply(call("finish", summary="sớm")),
+        reply(call("submit_verdict", **verdict(line)), call("finish", summary="xong")),
+    ])
+    assert run_main(argv(repo, base, head, sarif_dir, tmp_path / "out"), llm) == 0
+    err = capsys.readouterr().err
+    assert "còn cụm chưa có kết luận" in err and "Kết thúc phiên: sớm" not in err
+    assert "Kết thúc phiên: xong" in err
+
+
 def test_progress_failure_does_not_fail_the_review(tmp_path, capsys, monkeypatch):
     from secagent.progress import Progress
 
