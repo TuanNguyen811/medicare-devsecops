@@ -160,4 +160,47 @@ def test_cli_mode_streams_steps(tmp_path, capsys):
     assert run_main(argv(repo, base, head, sarif_dir, tmp_path / "out", mode="cli"),
                     scripted(line)) == 0
     err = capsys.readouterr().err
-    assert "[bước 1/" in err and "read_file" in err and "TP" in err
+    assert "[lượt 1/" in err and "read_file" in err and "TP" in err
+    assert "::group::" not in err  # groups are for the GitHub Actions log only
+
+
+def test_ci_mode_logs_each_step_in_groups(tmp_path, capsys):
+    repo, base, head, sarif_dir, line = scenario(tmp_path)
+    assert run_main(argv(repo, base, head, sarif_dir, tmp_path / "out"), scripted(line)) == 0
+    err = capsys.readouterr().err
+    for text in ("Bước 1/4", "Bước 2/4", "Bước 3/4", "Bước 4/4", "2 phát hiện",
+                 "Gom thành 1 cụm", "codeql:py/sql-injection", "[lượt 1/",
+                 "read_file (đọc file)", "→ 2 dòng", "Nộp kết luận F1 = TP",
+                 "lý do: q ghép thẳng vào câu SQL", "Kết thúc phiên: xong"):
+        assert text in err, text
+    assert err.count("::group::") == err.count("::endgroup::") == 1
+
+
+def test_ci_log_cannot_inject_workflow_commands_or_leak_secrets(tmp_path, capsys):
+    repo, base, head, sarif_dir, line = scenario(tmp_path)
+    key = "AKIA" + "Q" * 16
+    llm = ScriptedLLM([
+        reply(call("read_file", path=SERVICE), content=f"xem\n::add-mask::x\r::error::{key}"),
+        reply(call("submit_verdict", **{**verdict(line), "reasoning": "a\n::stop-commands::t"}),
+              call("finish", summary="\n::endgroup::")),
+    ])
+    assert run_main(argv(repo, base, head, sarif_dir, tmp_path / "out"), llm) == 0
+    lines = capsys.readouterr().err.splitlines()
+    commands = [x for x in lines if x.lstrip().startswith("::")]
+    assert commands == ["::group::" + commands[0].removeprefix("::group::"), "::endgroup::"]
+    assert not any(key in x for x in lines)
+
+
+def test_progress_failure_does_not_fail_the_review(tmp_path, capsys, monkeypatch):
+    from secagent.progress import Progress
+
+    def boom(self, data):
+        raise KeyError("x")
+
+    monkeypatch.setattr(Progress, "_session", boom)
+    repo, base, head, sarif_dir, line = scenario(tmp_path)
+    out = tmp_path / "out"
+    assert run_main(argv(repo, base, head, sarif_dir, out), scripted(line)) == 0
+    err = capsys.readouterr().err
+    assert "dừng nhật ký từng bước: KeyError" in err and "1 TP" in err
+    assert Report.model_validate_json((out / "report.json").read_text("utf-8")).findings

@@ -180,7 +180,7 @@ def test_events_are_emitted(tmp_path):
     events = []
     llm = ScriptedLLM([reply(call("read_file", path=SERVICE)), reply(call("finish"))])
     run_review(context(tmp_path, n=0), llm, Trace(None), on_event=lambda k, d: events.append(k))
-    assert events == ["llm", "tool", "llm", "tool"]
+    assert events == ["session", "llm", "tool", "llm", "tool"]
 
 
 def test_high_severity_clusters_are_judged_first(tmp_path):

@@ -20,7 +20,7 @@ uv run --project agent secagent --mode cli --repo . \
   --base origin/main --head HEAD --sarif-dir sarif --out out
 ```
 
-`--mode cli` in ra từng bước và từng lần gọi công cụ, dùng khi demo. `--mode ci` và `--mode benchmark` chỉ in một dòng tóm tắt.
+`--mode cli` và `--mode ci` in ra stderr nhật ký từng bước (`secagent/progress.py`): chuẩn bị ngữ cảnh, mỗi lượt gọi LLM và công cụ AI dùng, từng kết luận kèm lý do, kiểm tra bằng chứng, bảng kết quả. Trên GitHub Actions (`ci`) mỗi phiên review là một nhóm thu gọn được của log job. Mọi chữ lấy từ PR hay từ model đều được che secret và dồn về một dòng, nên không chèn được lệnh workflow `::…::`. `--mode benchmark` chỉ in một dòng tóm tắt.
 
 Muốn có SARIF trên máy, chạy `bash security/scan-local.sh sarif HEAD` (CodeQL chỉ chạy trên CI).
 
