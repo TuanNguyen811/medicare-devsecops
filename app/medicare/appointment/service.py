@@ -42,6 +42,20 @@ def list_for(db: Session, user: User) -> list[Appointment]:
     return list(db.scalars(stmt))
 
 
+def upcoming_for(db: Session, user: User, now: datetime, limit: int = 5) -> list[Appointment]:
+    """Next active appointments for the home page, in the same scope as list_for (R-01, R-13)."""
+    stmt = (
+        _scoped(user)
+        .where(
+            Appointment.scheduled_at >= now,
+            Appointment.status.in_((AppointmentStatus.REQUESTED, AppointmentStatus.CONFIRMED)),
+        )
+        .order_by(Appointment.scheduled_at, Appointment.id)
+        .limit(limit)
+    )
+    return list(db.scalars(stmt))
+
+
 def get_appointment_for(db: Session, user: User, appointment_id: int) -> Appointment:
     """Missing and not-visible both raise NotFound (R-15)."""
     appt = db.get(Appointment, appointment_id)

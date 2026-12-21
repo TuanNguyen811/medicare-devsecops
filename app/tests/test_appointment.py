@@ -177,3 +177,34 @@ def test_nurse_list_scoped_to_department(client, db):
     login(client, make_user(db, Role.NURSE, department=noi))
     html = client.get("/appointments").text
     assert p_noi.code in html and p_ngoai.code not in html
+
+
+def test_home_shows_only_own_upcoming_appointments(client, db):
+    doc = setup_doctor(db)
+    me, other = make_patient(db), make_patient(db)
+    make_appt(db, me, doc, days=1)
+    make_appt(db, other, doc, days=2)
+    login(client, make_user(db, Role.PATIENT, patient=me))
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Lịch hẹn sắp tới" in r.text
+    assert me.code in r.text and other.code not in r.text
+
+
+def test_home_hides_cancelled_appointments(client, db):
+    doc = setup_doctor(db)
+    me = make_patient(db)
+    make_appt(db, me, doc, status=AppointmentStatus.CANCELLED, days=1)
+    login(client, make_user(db, Role.PATIENT, patient=me))
+    assert "Không có lịch hẹn sắp tới" in client.get("/").text
+
+
+def test_home_lists_doctor_own_appointments_only(client, db):
+    doc = setup_doctor(db)
+    colleague = make_user(db, Role.DOCTOR, department=make_department(db, code="NGOAI"))
+    mine, theirs = make_patient(db), make_patient(db)
+    make_appt(db, mine, doc, days=1)
+    make_appt(db, theirs, colleague, days=1)
+    login(client, doc)
+    text = client.get("/").text
+    assert mine.code in text and theirs.code not in text

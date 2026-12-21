@@ -9,4 +9,28 @@
     <p class="mb-0 text-secondary">Vai trò: {{ role_labels[current_user.role] }}{% if current_user.department %} - {{ current_user.department.name }}{% endif %}</p>
   </div>
 </div>
+<div class="card mc-card mt-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-calendar-event"></i> Lịch hẹn sắp tới</span>
+    <a class="small" href="/appointments">Xem tất cả</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Thời gian</th><th>Bệnh nhân</th><th>Bác sĩ</th><th>Trạng thái</th></tr></thead>
+      <tbody>
+        {% for a in upcoming %}
+        {% set label, color = status_labels[a.status.value] %}
+        <tr>
+          <td class="text-nowrap">{{ a.scheduled_at | datetime_vn }}</td>
+          <td>{{ a.patient.code }} - {{ a.patient.full_name }}</td>
+          <td>{{ a.doctor.full_name }}</td>
+          <td><span class="badge text-bg-{{ color }}">{{ label }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-secondary py-3">Không có lịch hẹn sắp tới</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}
