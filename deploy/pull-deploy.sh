@@ -103,8 +103,10 @@ verify_flags=(--certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISS
 if ! kubectl -n kyverno get deploy kyverno-admission-controller >/dev/null 2>&1; then
   say "Installing Kyverno $KYVERNO_VERSION"
   manifest="$here/.tools/kyverno-$KYVERNO_VERSION.yaml"
-  curl -fsSL --retry 3 -o "$manifest" \
-    "https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}/install.yaml"
+  # Relative output path: Git Bash's curl cannot open an absolute path with non-ASCII
+  # characters (see install-tools.sh).
+  (cd "$(dirname "$manifest")" && curl -fsSL --retry 3 -o "$(basename "$manifest")" \
+    "https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}/install.yaml")
   echo "$KYVERNO_INSTALL_SHA256  $manifest" | sha256sum -c --quiet - \
     || fail "Kyverno install.yaml does not match its pinned sha256"
   # The same Kyverno release images are published on GHCR (identical digests when pinned on
