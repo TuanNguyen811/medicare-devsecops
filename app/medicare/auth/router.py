@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from medicare.appointment import service as appointment_service
+from medicare.appointment.router import STATUS_LABELS
 from medicare.auth.models import User
 from medicare.common import metrics
 from medicare.common.auth import (
@@ -61,8 +63,15 @@ def logout(request: Request, db: Session = Depends(get_db)) -> Response:
 
 
 @router.get("/")
-def home(request: Request, user: User = Depends(get_current_user)) -> Response:
-    return render(request, "home.html", {"breadcrumbs": []})
+def home(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    upcoming = appointment_service.upcoming_for(db, user, datetime.now(UTC))
+    return render(request, "home.html", {
+        "breadcrumbs": [], "upcoming": upcoming, "status_labels": STATUS_LABELS,
+    })
 
 
 @router.get("/account/password")
