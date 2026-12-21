@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}In phiếu khám #{{ record.id }}{% endblock %}
+{% block content %}
+<div class="mc-print mx-auto">
+  <div class="text-center mb-4">
+    <div class="fw-semibold text-uppercase">Bệnh viện Đa khoa MediCare</div>
+    <h1 class="h4 mt-2 mb-0">PHIẾU KHÁM BỆNH</h1>
+    <div class="text-secondary small">Số phiếu: {{ record.id }}</div>
+  </div>
+  <dl class="row mb-0">
+    <dt class="col-4">Mã bệnh nhân</dt><dd class="col-8">{{ patient.code }}</dd>
+    <dt class="col-4">Họ tên</dt><dd class="col-8">{{ patient.full_name }}</dd>
+    <dt class="col-4">Ngày sinh</dt><dd class="col-8">{{ patient.date_of_birth | date_vn }}</dd>
+    <dt class="col-4">Ngày khám</dt><dd class="col-8">{{ record.visit_date | date_vn }}</dd>
+    <dt class="col-4">Bác sĩ khám</dt><dd class="col-8">{{ record.doctor.full_name }}</dd>
+    <dt class="col-4">Triệu chứng</dt><dd class="col-8 mc-pre">{{ record.symptoms }}</dd>
+    <dt class="col-4">Chẩn đoán</dt><dd class="col-8"><span class="font-monospace">{{ record.diagnosis_code }}</span> {{ record.diagnosis_text }}</dd>
+    <dt class="col-4">Lời dặn</dt><dd class="col-8 mc-pre">{{ record.notes }}</dd>
+  </dl>
+  {% if since %}
+  <h2 class="h6 mt-4">Lịch sử khám từ ngày {{ since }}</h2>
+  <table class="table table-sm mb-0">
+    <thead><tr><th>Ngày khám</th><th>Chẩn đoán</th></tr></thead>
+    <tbody>
+      {% for h in history %}
+      <tr><td>{{ h.visit_date | date_vn }}</td><td><span class="font-monospace">{{ h.diagnosis_code }}</span> {{ h.diagnosis_text }}</td></tr>
+      {% else %}
+      <tr><td colspan="2" class="text-secondary">Không có lần khám nào</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  <div class="text-end text-secondary small mt-4">In lúc {{ printed_at | datetime_vn }}</div>
+  <form class="row g-2 align-items-center mt-3 mc-no-print" method="get" action="/records/{{ record.id }}/print">
+    <div class="col-auto"><label class="col-form-label-sm" for="since">In kèm lịch sử khám từ ngày</label></div>
+    <div class="col-auto"><input class="form-control form-control-sm" type="date" id="since" name="since" value="{{ since }}"></div>
+    <div class="col-auto"><button class="btn btn-outline-primary btn-sm" type="submit">Xem</button></div>
+  </form>
+  <p class="text-secondary small mt-2 mc-no-print">Nhấn Ctrl+P để in phiếu.</p>
+</div>
+{% endblock %}
