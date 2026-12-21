@@ -163,3 +163,25 @@ def test_record_creation_does_not_log_pii(client, db, caplog):
     assert create(client, patient, diagnosis_text="Ung thư phổi").status_code == 303
     assert "Ung thư phổi" not in caplog.text
     assert patient.national_id not in caplog.text
+
+
+def test_attending_doctor_prints_record(client, db):
+    _, doc, patient = ward(db)
+    rec = make_record(db, patient, doc)
+    login(client, doc)
+    r = client.get(f"/records/{rec.id}/print")
+    assert r.status_code == 200
+    assert "PHIẾU KHÁM BỆNH" in r.text and patient.code in r.text
+
+
+def test_patient_prints_own_record(client, db):
+    _, doc, patient = ward(db)
+    rec = make_record(db, patient, doc)
+    login(client, make_user(db, Role.PATIENT, patient=patient))
+    assert client.get(f"/records/{rec.id}/print").status_code == 200
+
+
+def test_print_missing_record_404(client, db):
+    _, doc, _ = ward(db)
+    login(client, doc)
+    assert client.get("/records/999999/print").status_code == 404
