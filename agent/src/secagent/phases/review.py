@@ -249,7 +249,9 @@ class Session:
         event = {"name": name, "arguments": arguments[:300],
                  "ok": not result.startswith("ERROR"), "result": result[:300]}
         self.trace.event("tool", **event)
-        self.on_event("tool", event)
+        # The step log parses the arguments (a verdict's reasoning), hence not truncated.
+        self.on_event("tool", {**event, "arguments": arguments,
+                               "result_lines": _content_lines(result)})
         return result
 
     def _submitted(self) -> str:
@@ -326,6 +328,7 @@ class Session:
     def force_submit(self) -> None:
         """Step limit reached: one last turn, same tools, read tools refused."""
         self.forced = True
+        self.on_event("force", {"missing": self.missing()})
         missing = ", ".join(self.missing()) or "không còn cụm nào"
         if self.external:  # one more process, read tools refused, room for submit + finish
             self._external(2, FORCE.format(missing=missing))
@@ -337,6 +340,7 @@ class Session:
         """Coverage check (phase 2): ask once for the clusters still without a verdict."""
         self._finish_warned = True
         self.finished = False
+        self.on_event("ask_missing", {"missing": missing})
         instruction = MISSING.format(missing=", ".join(missing))
         if self.external:
             if budget_left(self.outcome, self.ctx.settings, self.clock):
@@ -345,6 +349,18 @@ class Session:
             return
         self.messages.append({"role": "user", "content": instruction})
         self.drive(limit)
+
+
+def _content_lines(result: str) -> int:
+    """Lines of a tool result, without the <untrusted-code> wrapper."""
+    return sum(1 for line in result.splitlines()
+               if not line.startswith(("<untrusted-code ", "</untrusted-code>")))
+
+
+def _describe(cluster: Cluster) -> dict:
+    return {"id": cluster.id, "severity": cluster.severity, "file": cluster.file,
+            "line": cluster.line,
+            "rules": sorted({f"{f.tool}:{f.rule_id}" for f in cluster.findings})}
 
 
 def _finding_key(f: NewFindingArgs) -> tuple[str, str, int]:
@@ -376,6 +392,8 @@ def run_review(ctx: ReviewContext, llm: LLMClient, trace: Trace,
         limit = (2 if session.external else 1) if single_shot else step_limit(len(batch))
         outcome.step_limit += limit
         trace.event("session", batch=[c.id for c in batch], hunt=index == 0, limit=limit)
+        on_event("session", {"index": index + 1, "total": len(batches), "hunt": index == 0,
+                             "limit": limit, "clusters": [_describe(c) for c in batch]})
         finished = session.drive(limit)
         if single_shot or finished or outcome.error:
             continue
