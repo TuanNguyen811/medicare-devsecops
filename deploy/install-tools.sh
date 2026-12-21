@@ -18,8 +18,10 @@ esac
 if [ -x "$tools/$bin" ] && echo "$sum  $tools/$bin" | sha256sum -c --quiet - 2>/dev/null; then
   exit 0
 fi
-curl -fsSL --retry 3 -o "$tools/$bin.part" \
-  "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/${asset}"
+# curl writes with a path relative to its working directory: Git Bash's curl cannot open an
+# absolute MSYS path with non-ASCII characters (e.g. "/d/Đồ án/...", curl error 23).
+(cd "$tools" && curl -fsSL --retry 3 -o "$bin.part" \
+  "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/${asset}")
 echo "$sum  $tools/$bin.part" | sha256sum -c --quiet -
 mv "$tools/$bin.part" "$tools/$bin"
 chmod +x "$tools/$bin"
