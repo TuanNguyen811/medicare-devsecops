@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, Response
@@ -10,12 +10,14 @@ from medicare.audit import service as audit
 from medicare.auth.models import Role, User
 from medicare.common.auth import get_current_user, require_roles
 from medicare.common.csrf import verify_csrf
+from medicare.common.errors import NotFound
 from medicare.common.ids import ObjectId
-from medicare.common.templating import flash, render
+from medicare.common.templating import VN_TZ, flash, render
 from medicare.db import get_db
 from medicare.patient.models import Patient
 from medicare.prescription import service as prescription_service
 from medicare.record import service
+from medicare.record.models import MedicalRecord
 from medicare.record.schemas import FIELD_LABELS, RecordForm, form_errors
 
 router = APIRouter()
@@ -113,6 +115,29 @@ def record_detail(
         "can_prescribe": policy.can_prescribe(user, patient),
         "prescriptions": prescription_service.list_for_record(db, record.id),
         "breadcrumbs": _crumbs(patient, (f"Phiếu khám #{record.id}", None)),
+    })
+
+
+@router.get("/records/{record_id}/print")
+def print_record(
+    request: Request,
+    record_id: ObjectId,
+    since: str = "",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Bản in phiếu khám (khổ A4) để giao cho bệnh nhân sau buổi khám.
+
+    `since` (YYYY-MM-DD): in kèm lịch sử các lần khám từ ngày đó.
+    """
+    record = db.get(MedicalRecord, record_id)
+    if record is None:
+        raise NotFound
+    patient = db.get(Patient, record.patient_id)
+    history = service.visit_history(db, patient.id, since) if since else []
+    return render(request, "record/print.html", {
+        "record": record, "patient": patient, "since": since, "history": history,
+        "printed_at": datetime.now(VN_TZ), "breadcrumbs": [],
     })
 
 

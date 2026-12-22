@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from medicare import policy
@@ -89,3 +89,13 @@ def update_record(
     db.flush()
     audit.log_access(db, user, audit.UPDATE_RECORD, ENTITY, record.id, ip)
     return record
+
+
+def visit_history(db: Session, patient_id: int, since: str) -> list:
+    """Các lần khám của bệnh nhân từ ngày `since`, in kèm dưới phiếu khám."""
+    rows = db.execute(text(
+        "SELECT id, visit_date, diagnosis_code, diagnosis_text FROM medical_records "
+        f"WHERE patient_id = {patient_id} AND visit_date >= '{since}' "
+        "ORDER BY visit_date"
+    ))
+    return list(rows)
